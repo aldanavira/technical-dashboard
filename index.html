@@ -1,0 +1,582 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Technical Dashboard – Sensor Monitoring</title>
+
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<style>
+:root{--bg:#f4f6fb;--hull:#ffffff;--panel:#ffffff;--line:#e4e8f0;--txt:#0f172a;--muted:#64748b;--faint:#94a3b8;
+--good:#16a34a;--warn:#d97706;--bad:#dc2626;--blue:#2563eb;--sel:#eff4ff;--selb:#2563eb40;
+--f-display:'Inter',system-ui,sans-serif;--f-cond:'Inter',system-ui,sans-serif;--f-mono:'Inter',system-ui,sans-serif}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--txt);font-family:var(--f-display);font-size:15px}
+.mono{font-family:var(--f-mono)}
+.shell{min-height:100vh;display:flex;flex-direction:column}
+.topbar{height:64px;flex:none;background:var(--hull);border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;padding:0 20px}
+.tl,.tr{display:flex;align-items:center;gap:12px}.tr{gap:18px}
+.topbar h1{font:700 16px/1 var(--f-display);letter-spacing:.05em;margin:0}
+.ibtn{width:36px;height:36px;border-radius:6px;background:var(--sel);border:1px solid var(--line);display:grid;place-items:center;color:var(--muted);cursor:pointer;padding:0;transition:.15s}
+button.ibtn:hover{color:var(--blue);border-color:#2563eb66}.ibtn.logo{color:var(--blue);cursor:default}
+.clock{text-align:right;font:12px/1.5 var(--f-mono)}.live{color:var(--good);font-size:10px;letter-spacing:.06em}
+.user{display:flex;align-items:center;gap:10px;padding-left:18px;border-left:1px solid var(--line)}
+.avatar{width:32px;height:32px;border-radius:50%;background:var(--sel);border:1px solid #2563eb4d;display:grid;place-items:center;font:600 11px var(--f-mono);color:var(--blue)}
+.uname{font:600 13px/1.2 var(--f-display)}.umail{font:10px var(--f-mono);color:var(--faint);letter-spacing:.04em;text-transform:uppercase}
+.layout{flex:1;display:flex;min-height:0}
+aside{width:248px;flex:none;background:var(--hull);border-right:1px solid var(--line);padding:16px 0;position:sticky;top:0;align-self:flex-start;height:calc(100vh - 64px);transition:width .15s;overflow:hidden}
+aside .sect{font:10px var(--f-cond);letter-spacing:.14em;color:var(--faint);padding:0 12px;margin:0 0 8px;white-space:nowrap}
+aside.col{width:64px}aside.col .lb,aside.col .sect{display:none}
+nav button{display:flex;align-items:center;gap:12px;width:100%;text-align:left;background:none;border:1px solid transparent;color:var(--muted);font:500 13px/1.2 var(--f-display);padding:10px 12px;border-radius:0;cursor:pointer;transition:.15s;white-space:nowrap}
+nav button .ic{flex:none;color:var(--faint);display:grid}
+nav button:hover{color:var(--txt);background:#f1f5f9}
+nav button.on{background:var(--sel);color:var(--txt);border-color:var(--selb)}nav button.on .ic{color:var(--blue)}
+main{flex:1;min-width:0}
+.page{padding:22px 26px 40px}
+h2{font:700 22px/1.2 var(--f-display);margin:0}
+.sub{color:var(--muted);font-size:13px;margin:4px 0 16px}
+.sect{font:11px/1.2 var(--f-cond);color:var(--muted);letter-spacing:.1em;text-transform:uppercase;margin-bottom:6px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:14px 18px}
+.card.hl{border-color:var(--selb)}
+.grid{display:grid;gap:14px}
+.g4{grid-template-columns:repeat(4,1fr)}.g3{grid-template-columns:repeat(3,1fr)}.g2{grid-template-columns:1fr 2fr}
+.kpi{font:700 30px/1 var(--f-display);font-variant-numeric:tabular-nums}.kpi small{font:.75rem var(--f-mono);color:var(--muted);margin-left:6px;font-weight:400}
+.pill{display:inline-block;padding:1px 10px;border-radius:4px;font:.68rem var(--f-mono);letter-spacing:.08em;border:1px solid}
+.s-good{color:var(--good);border-color:#16a34a55;background:#16a34a15}.s-warn{color:var(--warn);border-color:#d9770655;background:#d9770615}
+.s-bad{color:var(--bad);border-color:#dc262655;background:#dc262615}.s-off{color:var(--muted);border-color:var(--line)}
+label.f{display:block;color:var(--muted);font-size:.72rem;letter-spacing:.1em;text-transform:uppercase}
+select,input[type=date],input[type=month]{width:100%;margin-top:5px;background:var(--panel);border:1px solid var(--line);color:var(--txt);border-radius:6px;padding:9px 10px;font:.85rem var(--f-mono);color-scheme:light}
+.chips{display:flex;gap:8px;flex-wrap:wrap;margin-top:5px}
+.chip{border:1px solid var(--line);background:var(--panel);color:var(--muted);padding:8px 12px;border-radius:6px;font:.8rem var(--f-mono);cursor:pointer}
+.chip.on{background:var(--blue);border-color:var(--blue);color:#ffffff;font-weight:600}
+.tabs{display:flex;gap:4px;border-bottom:1px solid var(--line);margin:18px 0 16px;overflow-x:auto}
+.tabs button{background:none;border:0;border-bottom:2px solid transparent;color:var(--txt);font:700 .95rem var(--f-display);letter-spacing:.08em;padding:9px 20px;cursor:pointer;white-space:nowrap}
+.tabs button.on{color:var(--blue);border-color:var(--blue)}
+.opts{display:flex;gap:22px;flex-wrap:wrap;align-items:flex-end;margin-bottom:14px}
+.opts label.c{color:var(--muted);font-size:.75rem;letter-spacing:.1em;text-transform:uppercase;display:flex;gap:7px;align-items:center;cursor:pointer}
+.opts .fld{min-width:180px}
+.chart{position:relative;background:var(--panel);border:1px solid var(--line);border-radius:6px;margin-bottom:14px}
+.chart svg{display:block;width:100%}
+.tip{position:absolute;pointer-events:none;background:#ffffff;border:1px solid var(--selb);border-radius:6px;padding:7px 10px;font:.72rem var(--f-mono);display:none;white-space:nowrap;z-index:5}
+.legend{display:flex;gap:16px;padding:10px 14px 0;font:.72rem var(--f-mono);color:var(--muted);flex-wrap:wrap}
+.legend i{display:inline-block;width:18px;height:3px;margin-right:6px;vertical-align:middle;border-radius:2px}
+table{width:100%;border-collapse:collapse;font-size:.92rem}
+th{color:var(--muted);font-size:.65rem;letter-spacing:.14em;text-align:left;padding:8px;font-weight:500;text-transform:uppercase}
+td{padding:9px 8px;border-top:1px solid var(--line)}td.n{font-family:var(--f-mono);text-align:right}th.n{text-align:right}
+.tbl{background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:6px 10px;max-height:380px;overflow:auto}
+.btn{background:var(--panel);border:1px solid var(--line);color:var(--txt);border-radius:6px;padding:8px 14px;font:600 .85rem var(--f-display);cursor:pointer;letter-spacing:.05em}
+.btn:hover{border-color:var(--blue)}
+.dot{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:8px}
+.bar{height:4px;background:var(--line);border-radius:2px;width:90px;display:inline-block;vertical-align:middle}.bar i{display:block;height:100%;border-radius:2px}
+.note{color:var(--muted);font:.72rem var(--f-mono);margin:8px 0}
+
+.sensor{display:grid;grid-template-columns:272px 1fr;gap:18px;align-items:start}
+.filters{background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:16px;position:sticky;top:12px}
+.filters h4{margin:16px 0 2px;font-size:1rem}.filters h4:first-child{margin-top:0}
+.filters .hint{color:var(--muted);font-size:.72rem;margin:0 0 6px}
+.radio{display:flex;gap:12px;white-space:nowrap;font-size:.85rem!important;margin:8px 0 12px;font-size:.9rem}.radio label{display:flex;gap:6px;align-items:center;cursor:pointer}
+input[type=radio],input[type=checkbox]{accent-color:var(--blue)}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px}.two input[type=date]{padding:8px 6px;font-size:.75rem}
+.preset{display:flex;gap:6px;margin-top:8px}.preset .btn{flex:1;padding:5px 4px;font-size:.78rem}
+.seg{display:grid;grid-template-columns:repeat(4,1fr);gap:0;margin:2px 0 10px;border:1px solid var(--line);border-radius:6px;overflow:hidden}.seg button{background:var(--panel);border:0;border-right:1px solid var(--line);color:var(--muted);padding:7px 2px;font:600 .8rem var(--f-display);cursor:pointer}.seg button:last-child{border:0}.seg button.on{background:var(--sel);color:var(--blue)}
+.step{display:flex;gap:6px;align-items:center;margin-top:5px}.step input{margin:0;min-width:0}.step .btn{padding:7px 11px}
+.modal{position:fixed;inset:0;background:#0f172a66;display:flex;align-items:center;justify-content:center;z-index:50;padding:16px}
+.modal .box{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:22px;width:min(560px,100%);max-height:92vh;overflow:auto}
+.modal h3{margin:0 0 4px;font-size:1.3rem}.opt{display:flex;gap:10px;align-items:flex-start;padding:9px 10px;border:1px solid var(--line);border-radius:6px;margin:6px 0;cursor:pointer}
+.opt:has(input:checked){border-color:var(--selb);background:var(--sel)}.opt b{display:block}.opt span{color:var(--muted);font-size:.8rem}
+.xin{width:88px;background:var(--bg);border:1px solid var(--line);color:var(--txt);border-radius:4px;padding:4px 6px;font:.8rem var(--f-mono);text-align:right}.xin:focus{outline:1px solid var(--blue)}
+.fstrip{position:sticky;top:0;z-index:20;display:flex;gap:10px;align-items:center;background:#ffffffee;backdrop-filter:blur(6px);border:1px solid var(--line);border-radius:6px;padding:8px 10px 8px 14px;margin-bottom:10px}
+.fsum{flex:1;min-width:0;font:.78rem var(--f-mono);color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.fsum b{color:var(--txt)}
+.fbody{background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:16px 18px;margin-bottom:14px}
+.fgrid{display:grid;grid-template-columns:1fr 1.1fr 1.5fr 1.35fr;gap:22px}
+.fg h4{margin:0 0 2px;font-size:1rem}.fg .hint{color:var(--muted);font-size:.72rem;margin:0 0 6px}.fg+.fg{border-left:1px solid var(--line);padding-left:22px}
+@media(max-width:1250px){.fgrid{grid-template-columns:1fr 1fr}.fg:nth-child(3){border-left:0;padding-left:0}}
+@media(max-width:700px){.fgrid{grid-template-columns:1fr}.fg+.fg{border-left:0;padding-left:0;border-top:1px solid var(--line);padding-top:14px}}
+.chip.sm{padding:5px 9px;font-size:.72rem}
+.vinfo{margin-bottom:12px}.vinfo th,.vinfo td{padding:5px 8px}
+@media(max-width:1100px){.sensor{grid-template-columns:1fr}.filters{position:static}}
+@media(max-width:900px){body{flex-direction:column}aside{width:auto;height:auto;position:static;border:0;border-bottom:1px solid var(--line)}nav{display:flex;gap:4px;overflow-x:auto}nav button{white-space:nowrap;width:auto}.g4,.g3,.g2{grid-template-columns:1fr 1fr}.page{padding:16px}}
+
+/* ===== Modern light overrides ===== */
+body{font-variant-numeric:tabular-nums;-webkit-font-smoothing:antialiased;font-size:14px}
+.topbar{box-shadow:0 1px 2px #0f172a0a;padding:0 24px}
+.topbar h1{font:600 16px/1 var(--f-display);letter-spacing:-.01em}
+.brand-img{height:34px;max-width:170px;object-fit:contain;display:block}.vdiv{width:1px;height:24px;background:var(--line);margin:0 4px}
+.ibtn{border-radius:10px;background:#fff}.ibtn.logo{background:var(--sel);border-color:transparent}
+.avatar{background:var(--sel);border-color:transparent}.umail{text-transform:none;letter-spacing:0;font-size:11px}
+.card,.chart,.tbl,.fbody,.filters,.fstrip{border-radius:14px;box-shadow:0 1px 2px #0f172a0d,0 4px 16px #0f172a08}
+.card.hl{border-color:#c7d8fb}
+aside{box-shadow:1px 0 0 var(--line)}
+aside .sect{font:600 11px var(--f-display);letter-spacing:.08em;padding:0 22px;color:var(--faint)}
+nav button{border-radius:10px;margin:2px 10px;width:calc(100% - 20px);font-weight:500;font-size:14px;padding:10px 12px}
+nav button:hover{background:#f1f5f9}
+nav button.on{background:var(--sel);color:var(--blue);border-color:transparent;font-weight:600}
+aside.col nav button{justify-content:center;padding:10px 0}
+h2{font:700 24px/1.2 var(--f-display);letter-spacing:-.02em}.sub{font-size:14px}
+.sect{font:600 11px/1.2 var(--f-display);letter-spacing:.06em}
+.kpi{font:700 32px/1 var(--f-display);letter-spacing:-.02em}.kpi small{font:500 12px var(--f-display);letter-spacing:0}
+.pill{border-radius:999px;font:600 11px var(--f-display);letter-spacing:.02em;padding:2px 10px;text-transform:none}
+.chip{border-radius:999px;font:500 13px var(--f-display);padding:7px 14px}.chip:hover{border-color:#cbd5e1}
+.chip.on{background:var(--sel);color:var(--blue);border-color:#2563eb55;font-weight:600}
+.btn{border-radius:10px;font:600 13px var(--f-display);letter-spacing:0;box-shadow:0 1px 2px #0f172a0a}.btn:hover{background:#f8fafc;border-color:#cbd5e1}
+select,input[type=date],input[type=month]{border-radius:10px;font:500 13px var(--f-display);background:#fff}
+select:focus,input:focus{outline:2px solid #2563eb33;border-color:var(--blue)}
+.seg{border-radius:10px;background:#f1f5f9;padding:3px;gap:2px;border:0}.seg button{border:0;border-radius:8px;background:transparent;font:600 13px var(--f-display);padding:7px 2px}
+.seg button.on{background:#fff;color:var(--blue);box-shadow:0 1px 3px #0f172a14}
+.tabs{gap:6px}.tabs button{font:600 14px var(--f-display);letter-spacing:0;color:var(--muted);padding:10px 16px}.tabs button:hover{color:var(--txt)}.tabs button.on{color:var(--blue)}
+label.f,.opts label.c{font:600 11px var(--f-display);letter-spacing:.05em}
+th{font:600 11px var(--f-display);letter-spacing:.05em}
+td.n,.note,.fsum,.legend,.tip,.xin{font-family:var(--f-display)}.note{font-size:12px}
+.fstrip{background:#ffffffee;backdrop-filter:blur(8px)}.fsum{font-size:13px}
+.fg h4{font:600 14px var(--f-display)}
+.modal{backdrop-filter:blur(3px)}.modal .box{border-radius:18px;box-shadow:0 24px 60px #0f172a33}.opt{border-radius:12px}
+.tip{background:#fff;box-shadow:0 8px 24px #0f172a1f;border-radius:10px}
+.xin{background:#fff;border-radius:8px}
+.clock{font-family:var(--f-display);font-size:13px;font-weight:500}.live{font-size:11px;font-weight:600}
+.bar{background:#eef1f6;height:6px;border-radius:3px}.bar i{border-radius:3px}
+details.card summary{font-weight:600}
+</style>
+</head>
+<body>
+<div class="shell">
+<header class="topbar">
+  <div class="tl"><button class="ibtn" id="burger" aria-label="Collapse sidebar"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18"/><path d="M3 12h18"/><path d="M3 18h18"/></svg></button>
+    <!-- LOGO: taruh file logo.png (atau ganti src ke logo.svg) di folder yang sama dengan index.html -->
+    <img id="logo" class="brand-img" src="logo.png" alt="Logo" onerror="this.style.display='none';document.getElementById('logoFb').style.display='grid'">
+    <div class="ibtn logo" id="logoFb" style="display:none"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3 14l1.5 5h15L21 14M5 14V8l7-4 7 4v6M12 4v10"/></svg></div><span class="vdiv"></span><h1>Technical Dashboard</h1></div>
+  <div class="tr"><div class="clock"><div id="clock"></div><span class="live">● REAL TIME · CONNECTED</span></div>
+    <div class="user"><div class="avatar">US</div><div><div class="uname">User Name</div><div class="umail">user@company.com</div></div></div>
+    <button class="ibtn" aria-label="Logout" title="Logout (demo)"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M16 17l5-5-5-5M21 12H9M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/></svg></button></div>
+</header>
+<div class="layout">
+<aside id="aside"><div class="sect">TECHNICAL DEPARTMENT</div><nav id="nav"></nav></aside>
+<main><div class="page" id="page"></div></main>
+</div></div>
+
+<script>
+/* ───────────── DEMO DATA (ganti dengan fetch ke API/DB Anda) ─────────────
+   Kontrak: DATA[vessel] = {ts:[ms...], MEPORT_RPM:[...], MESTBD_RPM:[...]} bacaan tiap 30 detik */
+const VESSELS={MBP3211:{built:2013,me:'CUMMINS KTA50-M2',gb:'REINTJES WAF 665',ae:'CUMMINS QSB7-DM'},
+               MBP1513:{built:2009,me:'CUMMINS KTA50-M2',gb:'REINTJES WAF 665',ae:'CUMMINS QSB7-DM'}};
+/* Batas dari workbook RW-VHI v6 (ME Engine Speed): N=720, L=750, Sd=770 rpm. 'run' = batas mesin dianggap menyala (asumsi, ubah sesuai kebutuhan) */
+const PARAMS={MEPORT_RPM:{unit:'rpm',run:300,n:720,warn:750,alarm:770},MESTBD_RPM:{unit:'rpm',run:300,n:720,warn:750,alarm:770}};
+const COLORS=['#2563eb','#7c3aed','#16a34a','#d97706','#db2777','#ea580c'];
+const STEP=30000, DAYS=37, NOW=Date.now();
+function rng(seed){return()=>{seed|=0;seed=seed+0x6D2B79F5|0;let t=Math.imul(seed^seed>>>15,1|seed);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+const DATA={};
+Object.keys(VESSELS).forEach((v,vi)=>{
+  const r=rng(1000+vi), end=Math.floor(NOW/STEP)*STEP, n=DAYS*2880, d={ts:new Array(n)};
+  Object.keys(PARAMS).forEach(p=>d[p]=new Array(n));
+  const drift=Object.keys(PARAMS).map(()=>0);
+  for(let i=0;i<n;i++){
+    const t=end-(n-1-i)*STEP, dt=new Date(t), h=dt.getHours()+dt.getMinutes()/60, doy=Math.floor(t/86400000);
+    const sail=((h>5&&h<11)||(h>14&&h<19)||t>end-5*3600e3)&&(doy%6!==vi+1||t>end-5*3600e3);
+    d.ts[i]=t;
+    Object.keys(PARAMS).forEach((p,k)=>{
+      drift[k]=drift[k]*.98+(r()-.5)*40;
+      d[p][i]=sail?Math.max(0,705+vi*6+k*3+drift[k]*.2+(r()-.5)*6):0;
+    });
+  }
+  DATA[v]=d;
+});
+
+/* ───────────── helpers ───────────── */
+const $=s=>document.querySelector(s), pad=n=>String(n).padStart(2,'0');
+const ymd=t=>{const d=new Date(t);return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate())};
+const hm=t=>{const d=new Date(t);return pad(d.getHours())+':'+pad(d.getMinutes())};
+const fdt=t=>{const d=new Date(t);return ymd(t)+' '+hm(t)+':'+pad(d.getSeconds())};
+const MONTHS=['January','February','March','April','May','June','July','August','September','October','November','December'];
+const fnum=(v,d=0)=>v==null||isNaN(v)?'—':Number(v).toLocaleString('en-US',{minimumFractionDigits:d,maximumFractionDigits:d});
+function slice(v,t0,t1){const d=DATA[v];let lo=0,hi=d.ts.length;
+  while(lo<hi){const m=(lo+hi)>>1;d.ts[m]<t0?lo=m+1:hi=m}const a=lo;hi=d.ts.length;
+  while(lo<hi){const m=(lo+hi)>>1;d.ts[m]<t1?lo=m+1:hi=m}return[a,lo]}
+function dayStart(s){const[y,m,d]=s.split('-').map(Number);return new Date(y,m-1,d).getTime()}
+function resample(v,p,a,b,ms){const d=DATA[v],out={x:[],y:[]};let cur=null,sum=0,c=0;
+  for(let i=a;i<b;i++){const k=Math.floor(d.ts[i]/ms)*ms;if(cur!==null&&k!==cur){out.x.push(cur);out.y.push(sum/c);sum=0;c=0}cur=k;sum+=d[p][i];c++}
+  if(c){out.x.push(cur);out.y.push(sum/c)}return out}
+function stats(v,p,a,b){const d=DATA[v],thr=PARAMS[p].run,arr=[];let mx=-1,mi=-1;
+  for(let i=a;i<b;i++){const x=d[p][i];if(S.onlyRun&&x<thr)continue;arr.push(x);if(mx<0||x>d[p][mx])mx=i;if(mi<0||x<d[p][mi])mi=i}
+  if(!arr.length)return null;const s=[...arr].sort((x,y)=>x-y),n=s.length;
+  return{min:s[0],max:s[n-1],mean:arr.reduce((x,y)=>x+y,0)/n,median:n%2?s[n>>1]:(s[n/2-1]+s[n/2])/2,hours:n*STEP/3600e3,imax:mx,imin:mi}}
+function status(val,p){const c=PARAMS[p];if(val==null||val<c.run)return['OFF','s-off','var(--muted)'];
+  if(val>=c.alarm)return['CRITICAL','s-bad','var(--bad)'];if(val>=c.warn)return['NEED ATTENTION','s-warn','var(--warn)'];return['GOOD','s-good','var(--good)']}
+
+/* ───────────── SVG charts ───────────── */
+function niceTicks(lo,hi,n=5){if(lo===hi){lo-=1;hi+=1}const raw=(hi-lo)/n,mag=Math.pow(10,Math.floor(Math.log10(raw))),f=raw/mag,
+  step=(f<1.5?1:f<3?2:f<7?5:10)*mag,out=[];for(let v=Math.ceil(lo/step)*step;v<=hi+1e-9;v+=step)out.push(v);return out}
+function lineChart(el,series,o={}){
+  const W=el.clientWidth||900,H=o.h||320,m={l:56,r:16,t:14,b:30},iw=W-m.l-m.r,ih=H-m.t-m.b;
+  const xs=series.flatMap(s=>s.x);if(!xs.length){el.innerHTML='<div class="note" style="padding:20px">No data in this period.</div>';return}
+  let x0=o.xmin!=null?o.xmin:Math.min(...xs),x1=o.xmax!=null?o.xmax:Math.max(...xs);
+  let ys=series.flatMap(s=>s.y).filter(v=>v!=null);(o.limits||[]).forEach(l=>ys.push(l.y));
+  series.forEach(s=>{(s.hl||[]).forEach(h=>ys.push(h.y));(s.pts||[]).forEach(q=>ys.push(q.y))});
+  let y0=Math.min(...ys),y1=Math.max(...ys);const pd=(y1-y0)*.1||1;y0-=pd;y1+=pd;
+  const X=x=>m.l+(x-x0)/(x1-x0||1)*iw,Y=y=>m.t+ih-(y-y0)/(y1-y0)*ih,F='font-family="Inter"';
+  let g='';niceTicks(y0,y1).forEach(t=>g+=`<line x1="${m.l}" x2="${W-m.r}" y1="${Y(t)}" y2="${Y(t)}" stroke="#e2e8f0" stroke-dasharray="3 4"/><text x="${m.l-8}" y="${Y(t)+4}" text-anchor="end" fill="#64748b" font-size="11" ${F}>${fnum(t)}</text>`);
+  const nt=Math.max(2,Math.floor(iw/110));for(let i=0;i<=nt;i++){const x=x0+(x1-x0)*i/nt;g+=`<text x="${X(x)}" y="${H-8}" text-anchor="${i==0?'start':i==nt?'end':'middle'}" fill="#64748b" font-size="11" ${F}>${o.xfmt?o.xfmt(x):hm(x)}</text>`}
+  (o.limits||[]).forEach(l=>g+=`<line x1="${m.l}" x2="${W-m.r}" y1="${Y(l.y)}" y2="${Y(l.y)}" stroke="${l.c}" stroke-dasharray="5 4"/><text x="${W-m.r-4}" y="${Y(l.y)-5}" text-anchor="end" fill="${l.c}" font-size="10" ${F}>${l.label}</text>`);
+  series.forEach(s=>{let d='',pen=false;s.x.forEach((x,i)=>{const y=s.y[i];if(y==null){pen=false;return}d+=(pen?'L':'M')+X(x).toFixed(1)+' '+Y(y).toFixed(1);pen=true});
+    g+=`<path d="${d}" fill="none" stroke="${s.c}" stroke-width="${s.w||1.5}" ${s.dash?`stroke-dasharray="${s.dash}"`:''} stroke-linejoin="round"/>`;
+    (s.hl||[]).forEach(h=>g+=`<line x1="${m.l}" x2="${W-m.r}" y1="${Y(h.y)}" y2="${Y(h.y)}" stroke="${s.c}" stroke-dasharray="${h.dash}" stroke-opacity=".85"/><text x="${m.l+4}" y="${Y(h.y)-4}" fill="${s.c}" font-size="10" ${F}>${h.label}</text>`);
+    (s.pts||[]).forEach(q=>g+=`<circle cx="${X(q.x)}" cy="${Y(q.y)}" r="4.5" fill="${s.c}" stroke="#ffffff" stroke-width="1.5"/><text x="${Math.min(X(q.x)+7,W-m.r-70)}" y="${Y(q.y)+(q.below?15:-8)}" fill="${s.c}" font-size="10" ${F}>${q.label}</text>`)});
+  el.innerHTML=`<div class="legend">${series.map(s=>`<span><i style="background:${s.c}"></i>${s.name}</span>`).join('')}</div><svg viewBox="0 0 ${W} ${H}" height="${H}">${g}<line id="cur" y1="${m.t}" y2="${m.t+ih}" stroke="#2563eb" stroke-opacity=".5" style="display:none"/></svg><div class="tip"></div>`;
+  const svg=el.querySelector('svg'),tip=el.querySelector('.tip'),cur=el.querySelector('#cur'),ref=series[0];
+  svg.onmousemove=e=>{const r=svg.getBoundingClientRect(),px=(e.clientX-r.left)*W/r.width;if(px<m.l||px>W-m.r)return;
+    const xv=x0+(px-m.l)/iw*(x1-x0);let lo=0,hi=ref.x.length-1;while(lo<hi){const k=(lo+hi)>>1;ref.x[k]<xv?lo=k+1:hi=k}
+    const xx=X(ref.x[lo]);cur.setAttribute('x1',xx);cur.setAttribute('x2',xx);cur.style.display='';
+    tip.innerHTML=`<div style="color:#64748b">${o.tipfmt?o.tipfmt(ref.x[lo]):fdt(ref.x[lo])}</div>`+series.map(s=>{let j=s.x.findIndex(x=>x>=ref.x[lo]);if(j<0)j=s.x.length-1;return`<div><span style="color:${s.c}">●</span> ${s.name}: <b>${fnum(s.y[j],0)}</b></div>`}).join('');
+    tip.style.display='block';const tw=tip.offsetWidth;tip.style.left=Math.min(Math.max(xx*r.width/W+12,0),r.width-tw-4)+'px';tip.style.top='40px'};
+  svg.onmouseleave=()=>{tip.style.display='none';cur.style.display='none'};
+}
+function groupedBar(el,cats,series,o={}){
+  const W=el.clientWidth||900,H=o.h||320,m={l:56,r:16,t:16,b:44},iw=W-m.l-m.r,ih=H-m.t-m.b,F='font-family="Inter"';
+  const mx=Math.max(1e-9,...series.flatMap(s=>s.vals))*1.15,gw=iw/cats.length,bw=gw*.8/series.length,fmt=o.fmt||(v=>fnum(v,1));
+  let g='';niceTicks(0,mx).forEach(t=>g+=`<line x1="${m.l}" x2="${W-m.r}" y1="${m.t+ih-t/mx*ih}" y2="${m.t+ih-t/mx*ih}" stroke="#e2e8f0" stroke-dasharray="3 4"/><text x="${m.l-8}" y="${m.t+ih-t/mx*ih+4}" text-anchor="end" fill="#64748b" font-size="11" ${F}>${fnum(t)}</text>`);
+  cats.forEach((c,ci)=>{series.forEach((s,si)=>{const v=s.vals[ci]||0,h=v/mx*ih,x=m.l+ci*gw+gw*.1+si*bw;
+    g+=`<rect x="${x}" y="${m.t+ih-h}" width="${bw-2}" height="${h}" fill="${s.c}" rx="2"><title>${s.name} · ${c}: ${fmt(v)}</title></rect>`;
+    if(bw>26)g+=`<text x="${x+(bw-2)/2}" y="${m.t+ih-h-5}" text-anchor="middle" fill="#64748b" font-size="10" ${F}>${(s.labels&&s.labels[ci])||fmt(v)}</text>`});
+    g+=`<text x="${m.l+ci*gw+gw/2}" y="${H-24}" text-anchor="middle" fill="#64748b" font-size="10" ${F}>${c}</text>`});
+  if(o.unit)g+=`<text x="${m.l}" y="10" fill="#64748b" font-size="10" ${F}>${o.unit}</text>`;
+  el.innerHTML=(series.length>1?`<div class="legend">${series.map(s=>`<span><i style="background:${s.c}"></i>${s.name}</span>`).join('')}</div>`:'')+`<svg viewBox="0 0 ${W} ${H}" height="${H}">${g}</svg>`;
+}
+
+/* ───────────── state ───────────── */
+const ALL=['min','mean','median','max'];
+const S={page:'sensor',fcol:false,htab:'over',tab:'trend',pmode:'latest',day:ymd(NOW),month:ymd(NOW).slice(0,7),mode:'single',vessel:'MBP3211',cmpv:Object.keys(VESSELS),params:Object.keys(PARAMS),
+  from:ymd(NOW-7*86400000),to:ymd(NOW),stats:[...ALL],group:'range',onlyRun:false,
+  show:{max:true,min:true,median:true,mean:true},full:false,one:false,lim:false,
+  win:180,auto:false,band:10,metric:'mean'};
+const ICON=p=>`<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">${p}</svg>`;
+const NAV=[['health','Vessel Health Monitoring',ICON('<path d="M4 18l3-8 4 4 3-6 3 4 3-2v8H4z"/><path d="M2 20h20"/>')],
+  ['sensor','Sensor',ICON('<path d="M3 12h4l2.5-6 4 12 2.5-6H21"/>')],
+  ['maint','Maintenance Schedule',ICON('<path d="M7 3v4M17 3v4M3 9h18M5 5h14v16H5z"/><path d="M9 13h2v2H9z"/><path d="M13 13h2v2h-2z"/>')],
+  ['class','Class Certificate',ICON('<path d="M12 2l7 4v6c0 4-3 7-7 8-4-1-7-4-7-8V6z"/><path d="M9 12l2 2 4-4"/>')]];
+const vs=()=>S.mode==='single'?[S.vessel]:(S.cmpv.length?S.cmpv:[Object.keys(VESSELS)[0]]);
+function lastTs(){return Math.max(...vs().map(v=>DATA[v].ts.at(-1)))}
+function period(){
+  if(S.pmode==='latest'){const e=lastTs()+1;return[e-S.win*60000,e]}
+  if(S.pmode==='daily'){const a=dayStart(S.day);return[a,a+86400000]}
+  if(S.pmode==='monthly'){const[y,m]=S.month.split('-').map(Number);return[new Date(y,m-1,1).getTime(),new Date(y,m,1).getTime()]}
+  let t0=dayStart(S.from),t1=dayStart(S.to)+86400000;if(t1<=t0){const x=t0;t0=t1-86400000;t1=x+86400000}return[t0,t1]}
+const syncShow=()=>{ALL.forEach(k=>S.show[k]=S.stats.includes(k))};
+function renderNav(){$('#nav').innerHTML=NAV.map(([k,l,ic])=>`<button class="${S.page===k?'on':''}" data-k="${k}" title="${l}"><span class="ic">${ic}</span><span class="lb">${l}</span></button>`).join('');
+  $('#nav').onclick=e=>{const b=e.target.closest('button'),k=b&&b.dataset.k;if(k){S.page=k;renderNav();render()}};
+  $('#burger').onclick=()=>$('#aside').classList.toggle('col')}
+const BULAN=['Januari','Februari','Maret','April','Mei','Juni','Juli','Agustus','September','Oktober','November','Desember'];
+function tick(){const d=new Date();$('#clock').textContent=`${pad(d.getDate())} ${BULAN[d.getMonth()]} ${d.getFullYear()} · ${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`}
+setInterval(tick,1000);tick();
+setInterval(()=>{if(S.page==='sensor'&&S.pmode==='latest'&&S.auto)drawTab()},30000);
+
+const chk=(id,l,v)=>`<label class="c"><input type="checkbox" id="${id}" ${v?'checked':''}> ${l}</label>`;
+const chips=(id,items,on,cls='')=>`<div class="chips" id="${id}">${items.map(x=>`<span class="chip ${cls} ${on.includes(x)?'on':''}" data-v="${x}">${x}</span>`).join('')}</div>`;
+function tableHTML(head,rows,nFrom){return`<div class="tbl"><table><tr>${head.map((h,i)=>`<th class="${i>=nFrom?'n':''}">${h}</th>`).join('')}</tr>${rows.map(r=>`<tr>${r.map((c,i)=>`<td class="${i>=nFrom?'n':''}">${c}</td>`).join('')}</tr>`).join('')}</table></div>`}
+function wireCsv(get){const b=$('#csv');if(b)b.onclick=async()=>{try{await navigator.clipboard.writeText(get());b.textContent='Copied ✓'}catch(e){b.textContent='Copy blocked'}setTimeout(()=>b.textContent='Copy CSV',1800)}}
+const csvBtn='<button class="btn" id="csv">Copy CSV</button>';
+function toggleIn(arr,x,min=1){const r=arr.includes(x)?arr.filter(y=>y!==x):[...arr,x];return r.length>=min?r:arr}
+
+const addDays=(s,n)=>ymd(dayStart(s)+n*86400000+3600000);
+const addMonths=(s,n)=>{const[y,m]=s.split('-').map(Number),d=new Date(y,m-1+n,1);return d.getFullYear()+'-'+pad(d.getMonth()+1)};
+function periodUI(){
+  if(S.pmode==='latest')return`<label class="f">Window<select id="win">${[[30,'Last 30 min'],[60,'Last 1 h'],[180,'Last 3 h'],[360,'Last 6 h'],[720,'Last 12 h'],[1440,'Last 24 h']].map(([m,l])=>`<option value="${m}" ${m===S.win?'selected':''}>${l}</option>`).join('')}</select></label>
+    <label class="c" style="display:flex;gap:7px;margin-top:10px;color:var(--muted);font-size:.8rem;cursor:pointer"><input type="checkbox" id="auto" ${S.auto?'checked':''}> Auto-refresh (30 s)</label>`;
+  if(S.pmode==='daily')return`<label class="f">Date</label><div class="step"><button class="btn" id="prev">‹</button><input type="date" id="day" value="${S.day}"><button class="btn" id="next">›</button></div>`;
+  if(S.pmode==='monthly')return`<label class="f">Month</label><div class="step"><button class="btn" id="prev">‹</button><input type="month" id="mon" value="${S.month}"><button class="btn" id="next">›</button></div>`;
+  return`<div class="two"><label class="f">From<input type="date" id="from" value="${S.from}"></label><label class="f">To<input type="date" id="to" value="${S.to}"></label></div>
+    <div class="preset"><button class="btn" data-pre="0">Today</button><button class="btn" data-pre="7">7 days</button><button class="btn" data-pre="30">30 days</button></div>`}
+function wirePeriod(){
+  const on=(id,f)=>{const e=$('#'+id);if(e)e.onchange=f};
+  on('win',e=>{S.win=+e.target.value;drawTab()});on('auto',e=>{S.auto=e.target.checked});
+  on('day',e=>{if(e.target.value){S.day=e.target.value;drawTab()}});on('mon',e=>{if(e.target.value){S.month=e.target.value;drawTab()}});
+  on('from',e=>{if(e.target.value){S.from=e.target.value;drawTab()}});on('to',e=>{if(e.target.value){S.to=e.target.value;drawTab()}});
+  const step=n=>{if(S.pmode==='daily'){S.day=addDays(S.day,n);$('#day').value=S.day}else{S.month=addMonths(S.month,n);$('#mon').value=S.month}drawTab()};
+  if($('#prev')){$('#prev').onclick=()=>step(-1);$('#next').onclick=()=>step(1)}
+  document.querySelectorAll('[data-pre]').forEach(b=>b.onclick=()=>{const n=+b.dataset.pre;S.to=ymd(NOW);S.from=ymd(NOW-n*86400000);$('#from').value=S.from;$('#to').value=S.to;drawTab()});
+}
+function drawLive(){
+  const el=$('#live');if(S.pmode!=='latest'){el.innerHTML='';return}
+  const V=vs(),lt=lastTs();
+  el.innerHTML=`<div class="sect">Last reading ${fdt(lt)} · ${Math.round((Date.now()-lt)/60000)} min ago</div>`+V.map(v=>`<div class="grid" style="grid-template-columns:repeat(${S.params.length},1fr);margin-bottom:12px">${S.params.map(p=>{const val=DATA[v][p].at(-1),[l,c,col]=status(val,p);
+    return`<div class="card hl"><div class="sect">${V.length>1?v+' · ':''}${p}</div><span class="kpi" style="color:${col}">${fnum(val)}<small>${PARAMS[p].unit}</small></span><div style="margin-top:8px"><span class="pill ${c}">${l}</span> <span class="mono" style="color:var(--muted);font-size:.68rem;margin-left:6px">N ${PARAMS[p].n} · L ${PARAMS[p].warn} · Sd ${PARAMS[p].alarm}</span></div></div>`}).join('')}</div>`).join('')}
+function render(){
+  const P=$('#page');
+  if(S.page==='health'){P.innerHTML=healthHTML();return wireHealth()}
+  if(S.page!=='sensor')return P.innerHTML=`<h2>${NAV.find(n=>n[0]===S.page)[1]}</h2><p class="sub">Coming soon.</p>`;
+  const V=Object.keys(VESSELS);
+  P.innerHTML=`<h2>Sensor Monitoring</h2><p class="sub">Engine sensor readings — latest, trend, statistics and time at level.</p>
+  <div class="fstrip"><div class="fsum" id="fsum"></div><button class="btn" id="exp">Export data</button><button class="btn" id="fcol">${S.fcol?'Show filters ▾':'Hide filters ▴'}</button></div>
+  <div class="fbody" id="fbody" style="${S.fcol?'display:none':''}"><div class="fgrid">
+    <div class="fg"><h4>1. Vessel</h4><div class="hint">Mode</div>
+      <div class="radio"><label><input type="radio" name="mode" value="single" ${S.mode==='single'?'checked':''}> Single</label><label><input type="radio" name="mode" value="compare" ${S.mode==='compare'?'checked':''}> Compare</label></div>
+      ${S.mode==='single'?`<label class="f">Vessel<select id="vsel">${V.map(x=>`<option ${x===S.vessel?'selected':''}>${x}</option>`).join('')}</select></label>`
+        :`<label class="f">Vessels (pilih 2 atau lebih)</label>${chips('cv',V,S.cmpv)}`}</div>
+    <div class="fg"><h4>2. Parameters</h4><div class="hint">Sensor parameters</div>${chips('pp',Object.keys(PARAMS),S.params)}</div>
+    <div class="fg"><h4>3. Period</h4><div class="hint">View</div>
+      <div class="seg" id="pm">${[['latest','Latest'],['daily','Daily'],['monthly','Monthly'],['custom','Custom']].map(([k,l])=>`<button data-m="${k}" class="${S.pmode===k?'on':''}">${l}</button>`).join('')}</div>
+      ${periodUI()}</div>
+    <div class="fg"><h4>4. Statistics</h4><div class="hint">Statistics</div>${chips('st',ALL,S.stats,'sm')}
+      <label class="f" style="margin-top:10px">Group statistics<select id="grp">${[['range','Whole selected range'],['day','Per day'],['month','Per month']].map(([k,l])=>`<option value="${k}" ${S.group===k?'selected':''}>${l}</option>`).join('')}</select></label>
+      <label class="c" style="display:flex;gap:7px;margin-top:10px;color:var(--muted);font-size:.8rem;cursor:pointer"><input type="checkbox" id="onlyrun" ${S.onlyRun?'checked':''}> Only when engine running <span title="Hanya bacaan dengan rpm di atas batas mesin menyala (300 rpm)" style="cursor:help">ⓘ</span></label></div>
+  </div></div>
+  <div class="card vinfo"><table><tr><th>Vessel</th><th>Built</th><th>Main engine</th><th>Gearbox</th><th>Auxiliary engine</th></tr>
+    ${vs().map(x=>`<tr><td><b>${x}</b></td><td class="mono">${VESSELS[x].built}</td><td>${VESSELS[x].me}</td><td>${VESSELS[x].gb}</td><td>${VESSELS[x].ae}</td></tr>`).join('')}</table></div>
+  <div class="note" style="margin-top:0">Data available: ${fdt(DATA[vs()[0]].ts[0]).slice(0,16)} → ${fdt(DATA[vs()[0]].ts.at(-1)).slice(0,16)} (WITA) | ${DATA[vs()[0]].ts.length.toLocaleString()} readings per vessel (demo)</div>
+  <div id="live"></div><div class="tabs" id="tabs">${[['trend','Trend'],['stats','Statistics'],['level','Time at level'],['data','Data']].map(([k,l])=>`<button class="${S.tab===k?'on':''}" data-t="${k}">${l}</button>`).join('')}</div>
+  <div id="tab"></div>`;
+  if(S.tab==='latest')S.tab='trend';
+  document.querySelectorAll('input[name=mode]').forEach(r=>r.onchange=e=>{S.mode=e.target.value;render()});
+  const vsel=$('#vsel');if(vsel)vsel.onchange=e=>{S.vessel=e.target.value;render()};
+  const cv=$('#cv');if(cv)cv.onclick=e=>{const x=e.target.dataset.v;if(x){S.cmpv=toggleIn(S.cmpv,x);render()}};
+  $('#pp').onclick=e=>{const x=e.target.dataset.v;if(x){S.params=toggleIn(S.params,x);render()}};
+  $('#st').onclick=e=>{const x=e.target.dataset.v;if(x){S.stats=ALL.filter(k=>toggleIn(S.stats,x,0).includes(k));syncShow();render()}};
+  $('#pm').onclick=e=>{const m=e.target.dataset.m;if(!m)return;S.pmode=m;if(m==='monthly')S.group='day';else if(m!=='custom')S.group='range';render()};
+  wirePeriod();$('#exp').onclick=openExport;
+  $('#fcol').onclick=()=>{S.fcol=!S.fcol;$('#fbody').style.display=S.fcol?'none':'';$('#fcol').textContent=S.fcol?'Show filters ▾':'Hide filters ▴'};
+  $('#grp').onchange=e=>{S.group=e.target.value;drawTab()};$('#onlyrun').onchange=e=>{S.onlyRun=e.target.checked;drawTab()};
+  $('#tabs').onclick=e=>{const t=e.target.dataset.t;if(t){S.tab=t;document.querySelectorAll('#tabs button').forEach(b=>b.classList.toggle('on',b.dataset.t===t));drawTab()}};
+  drawTab();
+}
+
+/* series builders */
+function seriesDefs(){const V=vs(),out=[];
+  V.forEach((v,vi)=>S.params.forEach((p,pi)=>out.push({v,p,vi,pi,c:COLORS[(S.mode==='single'?pi:vi+pi*V.length)%6],name:S.mode==='single'?p:(S.params.length>1?`${v} · ${p}`:v)})));return out}
+function panels(){const defs=seriesDefs();if(S.one||S.params.length===1)return[{title:null,defs}];return S.params.map(p=>({title:p,defs:defs.filter(d=>d.p===p)}))}
+
+function summaryText(){
+  const pm={latest:'Latest '+(S.win>=60?S.win/60+' h':S.win+' min'),daily:S.day,monthly:S.month,custom:S.from+' → '+S.to}[S.pmode];
+  return `<b>${vs().join(' + ')}</b> · ${S.params.join(', ')} · <b>${pm}</b> · ${S.stats.length?S.stats.join(' '):'no stats'}${S.onlyRun?' · running only':''}`}
+function drawTab(){
+  const fs=$('#fsum');if(fs)fs.innerHTML=summaryText();
+  drawLive();
+  const T=$('#tab'),V=vs(),[t0,t1]=period(),days=(t1-t0)/86400000;
+  /* ---------- TREND ---------- */
+  if(S.tab==='trend'){
+    const full=(S.full&&days<=2)||(S.pmode==='latest'&&days<=1.01),ms=full?0:days<=14?300000:days<=31?1800000:3600000,lbl=full?'30 s readings':ms===300000?'5 min averages':ms===1800000?'30 min averages':'1 h averages';
+    T.innerHTML=`<div class="note">Chart shows ${lbl} (statistics and time-at-level use every 30 s reading). ${S.pmode==='latest'?'':S.full&&days>2?'Full resolution is limited to a period of ≤ 2 days. ':"Tick 'Full resolution - 30s' to see every reading. "}</div>
+      <div class="opts">${chk('smax','Max point',S.show.max)}${chk('smin','Min point',S.show.min)}${chk('smed','Median line',S.show.median)}${chk('smean','Mean line',S.show.mean)}${chk('full','Full resolution - 30s',S.full)}${chk('one','Show all parameters in one chart',S.one)}${chk('lim','Limit / shutdown lines',S.lim)}</div><div id="charts"></div>`;
+    panels().forEach((pn,k)=>{const box=document.createElement('div');box.className='chart';$('#charts').appendChild(box);
+      const ser=pn.defs.map(d=>{const[a,b]=slice(d.v,t0,t1),xy=full?{x:DATA[d.v].ts.slice(a,b),y:DATA[d.v][d.p].slice(a,b)}:resample(d.v,d.p,a,b,ms);
+        const st=stats(d.v,d.p,a,b),s={name:d.name,c:d.c,...xy,hl:[],pts:[]};
+        if(st){const tag=pn.defs.length>1?d.name+' ':'';
+          if(S.show.mean)s.hl.push({y:st.mean,dash:'6 4',label:`${tag}mean ${fnum(st.mean)}`});
+          if(S.show.median)s.hl.push({y:st.median,dash:'2 4',label:`${tag}median ${fnum(st.median)}`});
+          if(S.show.max)s.pts.push({x:DATA[d.v].ts[st.imax],y:st.max,label:`max ${fnum(st.max)}`});
+          if(S.show.min)s.pts.push({x:DATA[d.v].ts[st.imin],y:st.min,label:`min ${fnum(st.min)}`,below:true})}
+        return s});
+      if(pn.title){const h=document.createElement('div');h.className='sect';h.style.cssText='padding:10px 14px 0;margin:0';h.textContent=pn.title;box.before(h)}
+      const p0=pn.defs[0].p;
+      lineChart(box,ser,{xmin:t0,xmax:t1,xfmt:t=>days<=2?hm(t):ymd(t).slice(5),limits:S.lim?[{y:PARAMS[p0].warn,c:'#d97706',label:'limit'},{y:PARAMS[p0].alarm,c:'#dc2626',label:'shutdown'}]:[]})});
+    [['smax','max'],['smin','min'],['smed','median'],['smean','mean']].forEach(([id,k])=>$('#'+id).onchange=e=>{S.show[k]=e.target.checked;drawTab()});
+    $('#full').onchange=e=>{S.full=e.target.checked;drawTab()};$('#one').onchange=e=>{S.one=e.target.checked;drawTab()};$('#lim').onchange=e=>{S.lim=e.target.checked;drawTab()};
+  }
+  /* ---------- STATISTICS ---------- */
+  if(S.tab==='stats'){
+    const cols=S.stats.length?S.stats:ALL;
+    const groupsOf=v=>{const[a,b]=slice(v,t0,t1);if(S.group==='range')return[{l:`${S.from} → ${S.to}`,a,b}];const out=[];
+      if(S.group==='day'){for(let t=t0;t<t1;t+=86400000){const[x,y]=slice(v,t,t+86400000);out.push({l:ymd(t),a:x,b:y})}}
+      else{let t=new Date(new Date(t0).getFullYear(),new Date(t0).getMonth(),1).getTime();while(t<t1){const n=new Date(t),nx=new Date(n.getFullYear(),n.getMonth()+1,1).getTime(),[x,y]=slice(v,Math.max(t,t0),Math.min(nx,t1));out.push({l:MONTHS[n.getMonth()]+' '+n.getFullYear(),a:x,b:y});t=nx}}return out};
+    const rows=[],agg={};
+    V.forEach(v=>groupsOf(v).forEach(g=>S.params.forEach(p=>{const st=g.a<g.b?stats(v,p,g.a,g.b):null;if(S.group==='range')agg[v+'|'+p]=st;
+      rows.push([g.l,v,p,...cols.map(c=>st?fnum(st[c],1):'—'),st?fnum(st.hours,1):'0.0'])})));
+    const head=['Group','Vessel','Parameter',...cols,'Hours'];
+    let chart='';
+    if(S.group==='range'&&S.stats.length){chart=`<div class="opts">${V.length>1?`<label class="f fld">Metric<select id="metric">${cols.map(c=>`<option ${c===S.metric?'selected':''}>${c}</option>`).join('')}</select></label>`:''}</div><div class="chart" id="ch"></div>`}
+    T.innerHTML=`<div class="opts"><span class="sect" style="margin:0">Statistics · ${S.onlyRun?'only when engine running':'all readings'} · ${S.group==='range'?'whole range':S.group==='day'?'per day':'per month'}</span><span style="margin-left:auto">${csvBtn}</span></div>${chart}${S.stats.length?tableHTML(head,rows,3):'<div class="card">Pilih minimal satu statistik di filter 4.</div>'}`;
+    if(chart){if(!cols.includes(S.metric))S.metric=cols[0];
+      if(V.length>1)groupedBar($('#ch'),S.params,V.map((v,i)=>({name:v,c:COLORS[i%6],vals:S.params.map(p=>agg[v+'|'+p]?agg[v+'|'+p][S.metric]:0)})),{unit:S.metric+' (rpm)',fmt:v=>fnum(v)});
+      else groupedBar($('#ch'),cols,S.params.map((p,i)=>({name:p,c:COLORS[i%6],vals:cols.map(c=>agg[V[0]+'|'+p]?agg[V[0]+'|'+p][c]:0)})),{unit:'rpm',fmt:v=>fnum(v)});
+      const me=$('#metric');if(me)me.onchange=e=>{S.metric=e.target.value;drawTab()}}
+    wireCsv(()=>head.join(',')+'\n'+rows.map(r=>r.join(',')).join('\n'));
+  }
+  /* ---------- TIME AT LEVEL ---------- */
+  if(S.tab==='level'){
+    const keys=new Set(),acc=[];let tot=0;
+    seriesDefs().forEach(d=>{const[a,b]=slice(d.v,t0,t1),bins={};let t=0;for(let i=a;i<b;i++){const x=DATA[d.v][d.p][i];if(x>=PARAMS[d.p].run){const k=Math.floor(x/S.band)*S.band;bins[k]=(bins[k]||0)+STEP/3600e3;t+=STEP/3600e3;keys.add(k)}}acc.push({d,bins,t});tot=Math.max(tot,t)});
+    const ks=[...keys].sort((x,y)=>x-y);
+    T.innerHTML=`<div class="opts"><label class="f fld">Band width (rpm)<select id="band">${[5,10,20,50,100].map(x=>`<option ${x===S.band?'selected':''}>${x}</option>`).join('')}</select></label></div><div class="chart" id="ch"></div>
+      <div class="note">Uses every 30 s reading while the engine is running (≥ ${PARAMS[S.params[0]].run} rpm). ${acc.map(a=>`${a.d.name}: ${fnum(a.t,1)} h`).join(' · ')}</div>`;
+    if(!ks.length)$('#ch').innerHTML='<div class="note" style="padding:20px">Engine not running in this period.</div>';
+    else groupedBar($('#ch'),ks.map(k=>`${k}–${k+S.band}`),acc.map(a=>({name:a.d.name,c:a.d.c,vals:ks.map(k=>a.bins[k]||0),labels:ks.map(k=>a.t?Math.round((a.bins[k]||0)/a.t*100)+'%':'')})),{unit:'hours',fmt:v=>fnum(v,1)+' h'});
+    $('#band').onchange=e=>{S.band=+e.target.value;drawTab()};
+  }
+  /* ---------- DATA ---------- */
+  if(S.tab==='data'){
+    const full=S.full&&days<=2,ms=full?0:300000,defs=seriesDefs(),maps=defs.map(d=>{const[a,b]=slice(d.v,t0,t1),xy=full?{x:DATA[d.v].ts.slice(a,b),y:DATA[d.v][d.p].slice(a,b)}:resample(d.v,d.p,a,b,ms),m=new Map();xy.x.forEach((x,i)=>m.set(x,xy.y[i]));return m});
+    const times=[...new Set(maps.flatMap(m=>[...m.keys()]))].sort((x,y)=>x-y),rows=times.map(t=>[fdt(t),...maps.map(m=>m.has(t)?fnum(m.get(t),1):'—')]);
+    const head=['Time',...defs.map(d=>S.mode==='single'?d.p:d.v+' · '+d.p)];
+    T.innerHTML=`<div class="opts">${chk('full','Full resolution - 30s (≤ 2 days)',S.full)}<span class="note" style="margin:0">${rows.length.toLocaleString()} rows · showing first 500</span><span style="margin-left:auto">${csvBtn}</span></div>${tableHTML(head,rows.slice(0,500),1)}`;
+    $('#full').onchange=e=>{S.full=e.target.checked;drawTab()};
+    wireCsv(()=>head.join(',')+'\n'+rows.map(r=>r.join(',')).join('\n'));
+  }
+}
+
+
+/* ───────────── EXPORT ───────────── */
+const EXP={kind:'raw',fmt:'xlsx',withStats:true};
+const KINDS={raw:['Raw readings (30 s)',0],avg5:['5-minute averages',300000],hourly:['Hourly averages',3600000]};
+function periodLabel(){const[a,b]=period();return fdt(a).slice(0,16)+' → '+fdt(b-1).slice(0,16)}
+function readingsTable(){
+  const defs=seriesDefs(),[t0,t1]=period(),ms=KINDS[EXP.kind][1],maps=defs.map(d=>{const[a,b]=slice(d.v,t0,t1),m=new Map();
+    if(ms){const r=resample(d.v,d.p,a,b,ms);r.x.forEach((x,i)=>m.set(x,r.y[i]))}else for(let i=a;i<b;i++)m.set(DATA[d.v].ts[i],DATA[d.v][d.p][i]);return m});
+  const times=[...new Set(maps.flatMap(m=>[...m.keys()]))].sort((x,y)=>x-y);
+  return{head:['Time (WITA)',...defs.map(d=>`${d.v} ${d.p} (${PARAMS[d.p].unit})`)],rows:times.map(t=>[fdt(t),...maps.map(m=>m.has(t)?Math.round(m.get(t)*10)/10:null)])};
+}
+function statRows(){
+  const[t0,t1]=period(),rows=[];
+  vs().forEach(v=>{const g=[];
+    if(S.group==='range')g.push({l:`${ymd(t0)} → ${ymd(t1-1)}`,a:t0,b:t1});
+    else if(S.group==='day')for(let t=t0;t<t1;t+=86400000)g.push({l:ymd(t),a:t,b:t+86400000});
+    else{let t=new Date(new Date(t0).getFullYear(),new Date(t0).getMonth(),1).getTime();while(t<t1){const n=new Date(t),nx=new Date(n.getFullYear(),n.getMonth()+1,1).getTime();g.push({l:MONTHS[n.getMonth()]+' '+n.getFullYear(),a:Math.max(t,t0),b:Math.min(nx,t1)});t=nx}}
+    g.forEach(x=>{const[a,b]=slice(v,x.a,x.b);S.params.forEach(p=>{const st=a<b?stats(v,p,a,b):null;
+      rows.push([x.l,v,p,st&&st.min,st&&st.mean,st&&st.median,st&&st.max,st?Math.round(st.hours*10)/10:0].map(c=>typeof c==='number'?Math.round(c*10)/10:c))})})});
+  return{head:['Group','Vessel','Parameter','Min','Mean','Median','Max','Hours'],rows};
+}
+function infoRows(){
+  const r=[['RW-VHI Technical Dashboard — Sensor export'],['Exported at',fdt(Date.now())],['Vessels',vs().join(', ')],['Parameters',S.params.join(', ')],['Period (WITA)',periodLabel()],
+   ['Resolution',KINDS[EXP.kind][0]],['Statistics filter',S.onlyRun?'Only when engine running':'All readings'],['Statistics group',S.group],[],
+   ['Parameter','Unit','Running threshold','Normal (N)','Limit (L)','Shutdown (Sd)','Source']];
+  S.params.forEach(p=>{const c=PARAMS[p];r.push([p,c.unit,c.run,c.n,c.warn,c.alarm,'RW-VHI Tugboat workbook v6 (ME Engine Speed); running threshold = assumption'])});
+  r.push([],['Zones: Good (≤ Limit) · Need Attention (Limit → Shutdown) · Critical (≥ Shutdown)']);return r}
+const toCsv=t=>'\ufeff'+[t.head,...t.rows].map(r=>r.map(c=>c==null?'':/[",\n]/.test(c)?'"'+String(c).replace(/"/g,'""')+'"':c).join(',')).join('\n');
+async function saveFile(name,blob){
+  let dl=null;try{dl=window.claude&&window.claude.use?await window.claude.use('downloads'):null}catch(e){}
+  if(dl){try{await dl.save({filename:name,data:blob});return'saved'}catch(e){if(e&&e.code==='declined')return'declined';if(e&&e.code!=='unavailable'&&e.code!=='host_unavailable')throw e}}
+  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),4000);return'saved'}
+async function doExport(){
+  const msg=$('#xmsg'),btn=$('#xgo');btn.disabled=true;msg.textContent='Menyiapkan data…';await new Promise(r=>setTimeout(r,30));
+  try{const t=readingsTable();if(!t.rows.length){msg.textContent='Tidak ada data pada periode ini.';btn.disabled=false;return}
+    const base=`${vs().join('+')}_${S.params.length===1?S.params[0]+'_':''}${KINDS[EXP.kind][0].split(' ')[0].toLowerCase()}_${ymd(period()[0])}_${ymd(period()[1]-1)}`;let blob,name;
+    if(EXP.fmt==='xlsx'&&typeof XLSX!=='undefined'){
+      const wb=XLSX.utils.book_new(),ws=XLSX.utils.aoa_to_sheet([t.head,...t.rows]);ws['!cols']=t.head.map((h,i)=>({wch:i?Math.max(14,h.length+2):20}));ws['!freeze']={xSplit:0,ySplit:1};
+      XLSX.utils.book_append_sheet(wb,ws,'Readings');
+      if(EXP.withStats){const st=statRows(),w2=XLSX.utils.aoa_to_sheet([st.head,...st.rows]);w2['!cols']=[{wch:24},{wch:10},{wch:14},{wch:9},{wch:9},{wch:9},{wch:9},{wch:9}];XLSX.utils.book_append_sheet(wb,w2,'Statistics')}
+      const wi=XLSX.utils.aoa_to_sheet(infoRows());wi['!cols']=[{wch:22},{wch:46},{wch:18},{wch:12},{wch:10},{wch:14},{wch:60}];XLSX.utils.book_append_sheet(wb,wi,'Info');
+      blob=new Blob([XLSX.write(wb,{bookType:'xlsx',type:'array'})],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'});name=base+'.xlsx'}
+    else{blob=new Blob([toCsv(t)],{type:'text/csv'});name=base+'.csv'}
+    const res=await saveFile(name,blob);msg.textContent=res==='saved'?`✓ ${name} (${t.rows.length.toLocaleString()} baris)`:'Dibatalkan.';
+  }catch(e){msg.textContent='Gagal export: '+(e&&e.message||e.code||e)}
+  btn.disabled=false}
+function openExport(){
+  const hasX=typeof XLSX!=='undefined';if(!hasX)EXP.fmt='csv';
+  const m=document.createElement('div');m.className='modal';m.id='xmodal';
+  const upd=()=>{const[a,b]=period(),ms=KINDS[EXP.kind][1],n=Math.ceil((b-a)/(ms||STEP));$('#xinfo').innerHTML=`<b>${vs().join(', ')}</b> · ${S.params.join(', ')}<br>${periodLabel()}<br><span style="color:var(--muted)">≈ ${n.toLocaleString()} baris data${n>200000&&EXP.fmt==='xlsx'?' — besar, Excel bisa lambat; pertimbangkan 5-minute averages':''}</span>`};
+  m.innerHTML=`<div class="box"><h3>Export data mesin</h3><p class="sub" style="margin-bottom:10px">Mengikuti filter yang sedang aktif (kapal, parameter, periode).</p>
+   <div class="card" id="xinfo" style="margin-bottom:10px;font:.8rem var(--f-mono)"></div>
+   <div class="sect" style="margin-top:12px">Data</div>${Object.entries(KINDS).map(([k,[l]])=>`<label class="opt"><input type="radio" name="xk" value="${k}" ${EXP.kind===k?'checked':''}><div><b>${l}</b><span>${k==='raw'?'Semua bacaan sensor, tiap 30 detik':k==='avg5'?'Rata-rata per 5 menit (lebih ringkas)':'Rata-rata per jam (untuk laporan)'}</span></div></label>`).join('')}
+   <div class="sect" style="margin-top:12px">Format</div>
+   <label class="opt"><input type="radio" name="xf" value="xlsx" ${EXP.fmt==='xlsx'?'checked':''} ${hasX?'':'disabled'}><div><b>Excel (.xlsx)</b><span>${hasX?'Sheet Readings + Statistics + Info (batas N/L/Sd)':'Library Excel belum termuat (butuh internet) — gunakan CSV'}</span></div></label>
+   <label class="opt"><input type="radio" name="xf" value="csv" ${EXP.fmt==='csv'?'checked':''}><div><b>CSV</b><span>Hanya data bacaan, bisa dibuka di Excel / Python</span></div></label>
+   <label class="c" style="display:flex;gap:7px;margin:12px 0;color:var(--muted);font-size:.8rem;cursor:pointer"><input type="checkbox" id="xst" ${EXP.withStats?'checked':''}> Sertakan sheet Statistics (sesuai filter 4, khusus Excel)</label>
+   <div class="note" id="xmsg" style="min-height:1.2em"></div>
+   <div style="display:flex;gap:8px;justify-content:flex-end"><button class="btn" id="xcl">Tutup</button><button class="btn" id="xgo" style="background:var(--blue);color:#ffffff;border-color:var(--blue)">⬇ Download</button></div></div>`;
+  document.body.appendChild(m);upd();
+  m.onclick=e=>{if(e.target===m)m.remove()};$('#xcl').onclick=()=>m.remove();
+  m.querySelectorAll('input[name=xk]').forEach(r=>r.onchange=e=>{EXP.kind=e.target.value;upd()});
+  m.querySelectorAll('input[name=xf]').forEach(r=>r.onchange=e=>{EXP.fmt=e.target.value;upd()});
+  $('#xst').onchange=e=>EXP.withStats=e.target.checked;$('#xgo').onclick=doExport}
+
+/* ───────────── VHI (Vessel Health Index) — rumus dari workbook RW-VHI Tugboat v6 ───────────── */
+const VHI_ROWS=[ // unit, group, parameter, type, anchor, N, L, Sd, weight
+['ME_Port','ME','Engine Speed (rpm)','High',1,720,750,770,.4],['ME_Port','ME','Coolant Temperature (°C)','High',0,75,85,95,.25],['ME_Port','ME','Lube Oil Pressure (bar)','Low',0,4,3,2,.35],
+['ME_Stbd','ME','Engine Speed (rpm)','High',1,720,750,770,.4],['ME_Stbd','ME','Coolant Temperature (°C)','High',0,75,85,95,.25],['ME_Stbd','ME','Lube Oil Pressure (bar)','Low',0,4,3,2,.35],
+['AE_Port','AE','Engine Speed (rpm)','High',1,1800,1900,1950,.4],['AE_Port','AE','Coolant Temperature (°C)','High',0,75,85,95,.25],['AE_Port','AE','Lube Oil Pressure (bar)','Low',0,4,3,2,.35],
+['AE_Stbd','AE','Engine Speed (rpm)','High',1,1800,1900,1950,.4],['AE_Stbd','AE','Coolant Temperature (°C)','High',0,75,85,95,.25],['AE_Stbd','AE','Lube Oil Pressure (bar)','Low',0,4,3,2,.35],
+['GB_Port','GB','Lube Oil Pressure (bar)','Low',0,3.5,2.5,1.5,.5],['GB_Port','GB','Lube Oil Temperature (°C)','High',0,65,80,90,.5],
+['GB_Stbd','GB','Lube Oil Pressure (bar)','Low',0,3.5,2.5,1.5,.5],['GB_Stbd','GB','Lube Oil Temperature (°C)','High',0,65,80,90,.5],
+['TS_Port','TS','Speed (rpm)','Binary',1,null,null,null,.5],['TS_Port','TS','Stern Tube Temperature (°C)','High',0,60,75,85,.5],
+['TS_Stbd','TS','Speed (rpm)','Binary',1,null,null,null,.5],['TS_Stbd','TS','Stern Tube Temperature (°C)','High',0,60,75,85,.5],
+['SG','SG','Electromotor Current (A)','High',1,15,20,25,1]];
+const VHI_W={ME:.34,AE:.17,GB:.21,TS:.13,SG:.15}, BETA=.7, BLEND=.7, GAMMA=.7;
+const VHI_SCN={A:{n:'A · Need Attention',X:[0,78,3.8, 705,80,3.7, 1800,80,3.9, 0,79,3.8, 3.2,68, 3,85, 120,65, 118,78, 14]},
+               B:{n:'B · Breakdown',X:[771,70,3.8, 705,80,3.7, 1800,80,3.9, 1795,79,3.8, 3.2,68, 3,70, 0,65, 118,66, 14]}};
+const VHI={scn:'A',X:[...VHI_SCN.A.X]};
+const hiS=(x,N,L,Sd)=>x<=N?100:x<=L?100-20*(x-N)/(L-N):x<=Sd?80-20*(x-L)/(Sd-L):Math.max(0,60-60*(x-Sd)/Sd);
+const loS=(x,N,L,Sd)=>x>=N?100:x>=L?100-20*(N-x)/(N-L):x>=Sd?80-20*(L-x)/(L-Sd):Math.max(0,60-60*(Sd-x)/Sd);
+function vhiCalc(X){
+  const rows=VHI_ROWS.map(([u,g,name,type,anc,N,L,Sd,w],i)=>{const x=+X[i]||0;let k,z;
+    if(type==='Binary'){k=x>0?100:0;z=x>0?'Good':'Critical'}
+    else if(type==='High'){if(anc&&x===0){k=g==='AE'?65:0;z='Critical'}else{k=hiS(x,N,L,Sd);z=x<=L?'Good':x<=Sd?'Need Attention':'Critical'}}
+    else{k=loS(x,N,L,Sd);z=x>=L?'Good':x>=Sd?'Need Attention':'Critical'}
+    return{u,g,name,type,N,L,Sd,w,x,k,z}});
+  const rpm=u=>rows.find(r=>r.u===u).x, bad=r=>r.z!=='Good';
+  const units=[...new Set(rows.map(r=>r.u))].map(u=>{const rs=rows.filter(r=>r.u===u),g=rs[0].g,wm=rs.reduce((a,r)=>a+r.k*r.w,0)/rs.reduce((a,r)=>a+r.w,0),mn=Math.min(...rs.map(r=>r.k)),es=BETA*wm+(1-BETA)*mn;
+    const na=(g==='TS'?[rs[1]]:rs).some(bad);let c;
+    if(g==='ME')c=rs[0].x===0?'Breakdown':na?'Need Attention':'Good';
+    else if(g==='AE')c=rs[0].x===0?'Need Attention':na?'Need Attention':'Good';
+    else if(g==='TS')c=(rs[0].x===0&&rpm(u==='TS_Port'?'ME_Port':'ME_Stbd')!==0)?'Breakdown':na?'Need Attention':'Good';
+    else if(g==='SG')c=rs[0].x===0?'Breakdown':na?'Need Attention':'Good';
+    else c=na?'Need Attention':'Good';
+    return{u,g,wm,mn,es,anchor:rs[0].x,c}});
+  const groups=['ME','AE','GB','TS','SG'].map(g=>{const us=units.filter(u=>u.g===g),avg=us.reduce((a,u)=>a+u.es,0)/us.length,mn=Math.min(...us.map(u=>u.es)),
+    gs=g==='SG'?us[0].es:BLEND*avg+(1-BLEND)*mn;let c;
+    if(g==='AE')c=(rpm('AE_Port')===0&&rpm('AE_Stbd')===0)?'Breakdown':us.some(u=>u.c==='Need Attention')?'Need Attention':'Good';
+    else c=us.some(u=>u.c==='Breakdown')?'Breakdown':us.some(u=>u.c==='Need Attention')?'Need Attention':'Good';
+    return{g,avg,mn,gs,c,w:VHI_W[g]}});
+  const ws=groups.reduce((a,g)=>a+g.w*g.gs,0),mnG=Math.min(...groups.map(g=>g.gs)),R=GAMMA*ws+(1-GAMMA)*mnG;
+  const vc=groups.some(g=>g.c==='Breakdown')?'Breakdown':groups.some(g=>g.c==='Need Attention')?'Need Attention':'Good';
+  const fin=vc==='Breakdown'?59*R/100:vc==='Need Attention'?60+19*R/100:80+20*R/100;
+  return{rows,units,groups,ws,mnG,R,vc,fin}}
+const condCol=c=>c==='Good'?'var(--good)':c==='Need Attention'?'var(--warn)':'var(--bad)';
+const condCls=c=>c==='Good'?'s-good':c==='Need Attention'?'s-warn':'s-bad';
+const f2=v=>(Math.round((Number(v)+1e-9)*100)/100).toFixed(2), pill=c=>`<span class="pill ${condCls(c)}">${c}</span>`;
+const sbar=v=>`<span class="bar"><i style="width:${Math.max(0,Math.min(100,v))}%;background:${v>=80?'var(--good)':v>=60?'var(--warn)':'var(--bad)'}"></i></span>`;
+
+function healthHTML(){
+  const calc=vhiCalc(VHI.X),tabs=`<div class="tabs" id="htabs">${[['over','Overview'],['vhi','VHI Calculation']].map(([k,l])=>`<button class="${S.htab===k?'on':''}" data-h="${k}">${l}</button>`).join('')}</div>`;
+  const head=`<h2>Vessel Health Monitoring</h2><p class="sub">Fleet condition, equipment scoring and performance trend.</p>${tabs}`;
+  if(S.htab==='vhi')return head+vhiHTML(calc);
+  const k=[['Total vessel in group',191,'units','var(--txt)'],['Good condition',163,'85%','var(--good)'],['Need attention',20,'10%','var(--warn)'],['Breakdown',8,'4%','var(--bad)']];
+  const r=[['Bungur','G1',0,'On Docking'],['MBP 1513','G2',0,'Docking ETC 22 NOV'],['Tahir','G2',0,'Docking Start 25/11/2026 ETC 30/12/2026'],['MBP3211','G1',calc.fin,'Skenario '+(VHI.scn==='custom'?'Custom':VHI_SCN[VHI.scn].n)+' — lihat tab VHI Calculation']].sort((a,b)=>a[2]-b[2]);
+  return head+`<div class="grid g4" style="margin-bottom:14px">${k.map(([l,v,s,c])=>`<div class="card"><div class="sect">${l}</div><span class="kpi" style="color:${c}">${v}<small>${s}</small></span></div>`).join('')}</div>
+  <div class="card"><div class="sect">All list vessel — worst to good rank (demo data)</div><table><tr><th>#</th><th>Vessel</th><th>Score</th><th>Remarks</th></tr>
+  ${r.map(([n,g,s,rm],i)=>{const c=s>=80?'var(--good)':s>=60?'var(--warn)':'var(--bad)';return`<tr><td class="mono" style="color:var(--muted)">${i+1}</td><td><span class="dot" style="background:${c}"></span><b>${n}</b> <span class="mono" style="color:var(--muted);font-size:.7rem">${g}</span></td><td>${sbar(s)} <span class="mono" style="color:${c}">${fnum(s,0)}</span></td><td style="color:var(--muted)">${rm}</td></tr>`}).join('')}</table></div>`;
+}
+function vhiHTML(c){
+  const col=condCol(c.vc),th=t=>`<th>${t}</th>`,thn=t=>`<th class="n">${t}</th>`;
+  return`<div class="opts"><label class="f fld">Skenario<select id="vscn">${Object.entries(VHI_SCN).map(([k,v])=>`<option value="${k}" ${VHI.scn===k?'selected':''}>${v.n}</option>`).join('')}<option value="custom" ${VHI.scn==='custom'?'selected':''}>Custom (diubah manual)</option></select></label>
+    <button class="btn" id="vreset">Reset ke skenario</button><button class="btn" id="vlive" title="Isi Engine Speed ME Port/Stbd dari bacaan sensor terakhir MBP3211 (demo)">Pakai bacaan sensor terakhir</button></div>
+  <div class="note">Contoh perhitungan dari workbook <b>RW-VHI Tugboat v6</b>. Ubah nilai <b>X (input)</b> pada tabel 1 untuk mensimulasikan kondisi; semua tabel di bawahnya dihitung ulang otomatis.</div>
+  <div class="grid g4" style="margin-bottom:14px">
+    <div class="card hl"><div class="sect">Final VHI score</div><span class="kpi" style="color:${col}">${f2(c.fin)}</span></div>
+    <div class="card hl"><div class="sect">Final VHI condition</div><div style="margin-top:10px">${pill(c.vc)}</div></div>
+    <div class="card"><div class="sect">Raw vessel score (R)</div><span class="kpi">${f2(c.R)}</span></div>
+    <div class="card"><div class="sect">Weighted sum · Min group</div><span class="kpi" style="font-size:1.5rem">${f2(c.ws)}<small>· ${f2(c.mnG)}</small></span></div></div>
+  <div class="card" style="margin-bottom:18px"><div class="sect">Skala VHI</div><div style="position:relative;height:14px;border-radius:7px;overflow:hidden;display:flex"><i style="width:59%;background:#dc262655"></i><i style="width:20%;background:#d9770655"></i><i style="width:21%;background:#16a34a55"></i></div>
+    <div style="position:relative;height:18px"><span style="position:absolute;left:calc(${Math.min(100,c.fin)}% - 6px);top:0;color:${col}">▲</span></div>
+    <div class="mono" style="display:flex;font-size:.68rem;color:var(--muted)"><span style="width:59%">0–59 Breakdown</span><span style="width:20%">60–79 Need Attention</span><span>80–100 Good</span></div></div>
+  <div class="sect">1. Parameter scores</div><div class="tbl" style="max-height:none;margin-bottom:18px"><table><tr>${th('Unit')}${th('Group')}${th('Parameter')}${th('Type')}${thn('X (input)')}${thn('N')}${thn('L')}${thn('Sd')}${thn('Weight')}${th('Score (%)')}${th('Zone')}</tr>
+   ${c.rows.map((r,i)=>`<tr><td><b>${r.u}</b></td><td>${r.g}</td><td>${r.name}</td><td class="mono" style="color:var(--muted)">${r.type}</td><td class="n"><input class="xin" type="number" step="any" data-i="${i}" value="${r.x}"></td>
+     <td class="n">${r.N??'-'}</td><td class="n">${r.L??'-'}</td><td class="n">${r.Sd??'-'}</td><td class="n">${f2(r.w)}</td><td>${sbar(r.k)} <span class="mono">${f2(r.k)}</span></td><td>${pill(r.z)}</td></tr>`).join('')}</table></div>
+  <div class="sect">2. Equipment scores <span style="text-transform:none;letter-spacing:0">(β = ${BETA}: skor = β × weighted mean + (1−β) × min)</span></div><div class="tbl" style="max-height:none;margin-bottom:18px"><table><tr>${th('Unit')}${thn('Beta')}${thn('Weighted mean')}${thn('Min score')}${thn('Equipment score (%)')}${thn('Anchor X (raw)')}${th('Equipment condition')}</tr>
+   ${c.units.map(u=>`<tr><td><b>${u.u}</b></td><td class="n">${f2(BETA)}</td><td class="n">${f2(u.wm)}</td><td class="n">${f2(u.mn)}</td><td class="n"><b>${f2(u.es)}</b></td><td class="n">${u.anchor}</td><td>${pill(u.c)}</td></tr>`).join('')}</table></div>
+  <div class="sect">3. Group scores <span style="text-transform:none;letter-spacing:0">(blend = ${BLEND}: skor = blend × rata-rata unit + (1−blend) × min unit)</span></div><div class="tbl" style="max-height:none;margin-bottom:18px"><table><tr>${th('Group')}${thn('Blend')}${thn('Avg of units')}${thn('Min of units')}${thn('Group score (%)')}${th('Group condition')}</tr>
+   ${c.groups.map(g=>`<tr><td><b>${g.g}</b></td><td class="n">${g.g==='SG'?'–':f2(BLEND)}</td><td class="n">${f2(g.avg)}</td><td class="n">${f2(g.mn)}</td><td class="n"><b>${f2(g.gs)}</b></td><td>${pill(g.c)}</td></tr>`).join('')}</table></div>
+  <div class="sect">4. Vessel-level synchronization</div><div class="tbl" style="max-height:none;margin-bottom:10px"><table><tr>${th('Group')}${thn('Weight Wk')}${thn('Group score (%)')}${thn('Wk × score')}${th('Group condition')}</tr>
+   ${c.groups.map(g=>`<tr><td><b>${g.g}</b></td><td class="n">${f2(g.w)}</td><td class="n">${f2(g.gs)}</td><td class="n">${f2(g.w*g.gs)}</td><td>${pill(g.c)}</td></tr>`).join('')}
+   <tr><td colspan="3" style="color:var(--muted)">Weighted sum</td><td class="n"><b>${f2(c.ws)}</b></td><td></td></tr>
+   <tr><td colspan="3" style="color:var(--muted)">Min group score</td><td class="n">${f2(c.mnG)}</td><td></td></tr>
+   <tr><td colspan="3" style="color:var(--muted)">Raw vessel score R = γ × weighted sum + (1−γ) × min (γ = ${GAMMA})</td><td class="n">${f2(c.R)}</td><td></td></tr>
+   <tr><td colspan="3" style="color:var(--muted)">Vessel condition (rule-based)</td><td></td><td>${pill(c.vc)}</td></tr>
+   <tr><td colspan="3"><b>FINAL VHI SCORE</b> <span style="color:var(--muted);font-size:.8rem">(Breakdown: 59×R/100 · Need Attention: 60+19×R/100 · Good: 80+20×R/100)</span></td><td class="n" style="color:${col};font-size:1.1rem"><b>${f2(c.fin)}</b></td><td>${pill(c.vc)}</td></tr></table></div>
+  <details class="card" style="margin-top:14px"><summary style="cursor:pointer;font-weight:700">Aturan Breakdown / override</summary><ul style="color:var(--muted);line-height:1.7;margin:10px 0 0">
+   <li><b>ME:</b> Engine Speed = 0 → Breakdown; selain itu dinilai overspeed (high-bad).</li>
+   <li><b>AE:</b> Engine Speed = 0 pada satu unit → Need Attention; pada <i>kedua</i> unit → Breakdown (kehilangan listrik kapal).</li>
+   <li><b>GB:</b> tanpa anchor; maksimal Need Attention.</li>
+   <li><b>Tail Shaft:</b> Speed = 0 saat ME sisi yang sama berjalan → Breakdown (poros lepas/macet). Jika ME juga mati, tidak dianggap kerusakan.</li>
+   <li><b>Steering Gear:</b> Electromotor Current = 0 → Breakdown (hilang kemudi). Batas 15/20/25 A adalah placeholder, ganti dengan data motor.</li>
+   <li><b>Zona:</b> Good (≤ Limit) · Need Attention (Limit–Shutdown) · Critical (> Shutdown). Skor parameter turun kontinu, hanya label zona yang 3 tingkat.</li></ul></details>`;
+}
+function wireHealth(){
+  const t=$('#htabs');if(t)t.onclick=e=>{const h=e.target.dataset.h;if(h){S.htab=h;render()}};
+  const sc=$('#vscn');if(!sc)return;
+  sc.onchange=e=>{VHI.scn=e.target.value;if(VHI.scn!=='custom')VHI.X=[...VHI_SCN[VHI.scn].X];render()};
+  $('#vreset').onclick=()=>{if(VHI.scn==='custom')VHI.scn='A';VHI.X=[...VHI_SCN[VHI.scn].X];render()};
+  $('#vlive').onclick=()=>{const d=DATA.MBP3211;VHI.X[0]=Math.round(d.MEPORT_RPM.at(-1));VHI.X[3]=Math.round(d.MESTBD_RPM.at(-1));VHI.scn='custom';render()};
+  document.querySelectorAll('.xin').forEach(i=>i.onchange=e=>{const v=parseFloat(e.target.value);VHI.X[+e.target.dataset.i]=isNaN(v)?0:v;VHI.scn='custom';render()});
+}
+
+renderNav();render();
+addEventListener('resize',()=>{if(S.page==='sensor')drawTab()});
+</script>
+</body>
+</html>
