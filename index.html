@@ -150,7 +150,7 @@ select:focus,input:focus{outline:1px solid var(--blue);border-color:var(--blue)}
 .stb{margin-left:auto;display:inline-flex;align-items:center;gap:6px;border:1px solid #fbbf2466;color:var(--warn);border-radius:999px;padding:2px 10px;font:600 10px var(--f-mono);letter-spacing:.06em}.stb i{width:6px;height:6px;border-radius:50%;background:var(--warn)}
 .stb.run{border-color:#28d39966;color:var(--good)}.stb.run i{background:var(--good)}
 .mg{gap:8px}.m{background:var(--bg);border:1px solid var(--line);border-radius:4px;padding:8px 10px;gap:1px}
-.mk{font:700 9px var(--f-mono);color:var(--blue);letter-spacing:.08em}.ml{font:11px var(--f-display);color:var(--muted)}
+.mk{font:700 9px var(--f-mono);color:var(--blue);letter-spacing:.08em}.ml{font:11px var(--f-display);color:var(--muted);white-space:normal;overflow:visible;text-overflow:clip;line-height:1.25;word-break:break-word}
 .mv{font:10px var(--f-mono);color:var(--faint)}.mv b{font:700 20px var(--f-display);color:var(--txt)}
 .upd{border-top:1px solid var(--line);margin-top:10px;padding-top:6px;font:9px var(--f-mono);color:var(--faint)}
 .cpanel{position:relative;margin-bottom:14px}.cpanel .chart{border-radius:0 0 6px 6px;border-top:0}
@@ -233,8 +233,8 @@ function thrOf(eq,code){
   return{}}
 function addP(eq,pos,code,desc,u,vib){const k=eq==='SG'?'SG_'+code:eq+pos+'_'+code;
   PARAMS[k]=Object.assign({eq,pos,code,desc,u,unit:u,dec:DEC[code]!=null?DEC[code]:2,vib:!!vib},thrOf(eq,code))}
-['ME','AE'].forEach(eq=>['PORT','STBD'].forEach(pos=>{addP(eq,pos,'RPM','Engine Speed','rpm');addP(eq,pos,'RH','Running Hours','h');addP(eq,pos,'ST','Engine Status','state');addP(eq,pos,'OP','Lube Oil Pressure','bar');addP(eq,pos,'WT','Coolant Temperature','°C')}));
-['PORT','STBD'].forEach(pos=>{addP('ECP',pos,'RPM','Engine Speed','rpm');addP('ECP',pos,'RH','Running Hours','h');addP('ECP',pos,'ST','Engine Status','state');addP('ECP',pos,'OP','Lube Oil Pressure','bar');addP('ECP',pos,'WT','Coolant Temperature','°C');addP('ECP',pos,'TEMP','Cargo Pump Bearing Temp.','°C');addP('ECP',pos,'MBV','Sensor Battery Voltage','V');
+['ME','AE'].forEach(eq=>['PORT','STBD'].forEach(pos=>{addP(eq,pos,'RPM','Engine Speed','rpm');addP(eq,pos,'RH','Running Hours','h');addP(eq,pos,'OP','Lube Oil Pressure','bar');addP(eq,pos,'WT','Coolant Temperature','°C')}));
+['PORT','STBD'].forEach(pos=>{addP('ECP',pos,'RPM','Engine Speed','rpm');addP('ECP',pos,'RH','Running Hours','h');addP('ECP',pos,'OP','Lube Oil Pressure','bar');addP('ECP',pos,'WT','Coolant Temperature','°C');addP('ECP',pos,'TEMP','Cargo Pump Bearing Temp.','°C');addP('ECP',pos,'MBV','Sensor Battery Voltage','V');
   VIBM.forEach(([c,n,u])=>['X','Y','Z'].forEach(a=>addP('ECP',pos,a+c,a+' Axis '+n,u,1)))});
 ['PORT','STBD'].forEach(pos=>addP('GB',pos,'LOP','Lube Oil Pressure','bar'));
 ['PORT','STBD'].forEach(pos=>{addP('TS',pos,'RPM','Tail Shaft Speed','rpm');addP('TS',pos,'TEMP','Stern Tube Temperature','°C');addP('TS',pos,'MBV','Sensor Battery Voltage','V');
@@ -309,17 +309,17 @@ function status(val,p,on){const c=PARAMS[p],OFF=['OFF','s-off','var(--muted)'];
 const alertOf=p=>{const c=PARAMS[p];return c.hiW!=null?[c.hiW,'High warn']:c.loW!=null?[c.loW,'Low warn']:null};
 
 /* ───────────── SVG charts ───────────── */
-function niceTicks(lo,hi,n=5){if(lo===hi){lo-=1;hi+=1}const raw=(hi-lo)/n,mag=Math.pow(10,Math.floor(Math.log10(raw))),f=raw/mag,
-  step=(f<1.5?1:f<3?2:f<7?5:10)*mag,out=[];for(let v=Math.ceil(lo/step)*step;v<=hi+1e-9;v+=step)out.push(v);return out}
+function niceTicks(lo,hi,n=5,fs){if(lo===hi){lo-=1;hi+=1}const raw=(hi-lo)/n,mag=Math.pow(10,Math.floor(Math.log10(raw))),f=raw/mag,
+  step=fs||(f<1.5?1:f<3?2:f<7?5:10)*mag,out=[];for(let v=Math.ceil(lo/step)*step;v<=hi+1e-9;v+=step)out.push(v);return out}
 function lineChart(el,series,o={}){
   const W=el.clientWidth||900,H=o.h||320,m={l:56,r:16,t:14,b:30},iw=W-m.l-m.r,ih=H-m.t-m.b;
   const xs=series.flatMap(s=>s.x);if(!xs.length){el.innerHTML='<div class="note" style="padding:20px">No data in this period.</div>';return}
   let x0=o.xmin!=null?o.xmin:Math.min(...xs),x1=o.xmax!=null?o.xmax:Math.max(...xs);
   let ys=series.flatMap(s=>s.y).filter(v=>v!=null);(o.limits||[]).forEach(l=>ys.push(l.y));
   series.forEach(s=>{(s.hl||[]).forEach(h=>ys.push(h.y));(s.pts||[]).forEach(q=>ys.push(q.y))});
-  let y0=Math.min(...ys),y1=Math.max(...ys);const pd=(y1-y0)*.1||1;y0-=pd;y1+=pd;
+  let y0=Math.min(...ys),y1=Math.max(...ys);const pd=(y1-y0)*.1||1;y0-=pd;y1+=pd;if(o.step){y0=Math.floor(y0/o.step)*o.step;y1=Math.ceil(y1/o.step)*o.step}
   const X=x=>m.l+(x-x0)/(x1-x0||1)*iw,Y=y=>m.t+ih-(y-y0)/(y1-y0)*ih,F='font-family="Inter"';
-  let g='';niceTicks(y0,y1).forEach(t=>g+=`<line x1="${m.l}" x2="${W-m.r}" y1="${Y(t)}" y2="${Y(t)}" stroke="#1c2a44" stroke-dasharray="3 4"/><text x="${m.l-8}" y="${Y(t)+4}" text-anchor="end" fill="#8ea3c0" font-size="11" ${F}>${fnum(t)}</text>`);
+  let g='';niceTicks(y0,y1,5,o.step).forEach(t=>g+=`<line x1="${m.l}" x2="${W-m.r}" y1="${Y(t)}" y2="${Y(t)}" stroke="#1c2a44" stroke-dasharray="3 4"/><text x="${m.l-8}" y="${Y(t)+4}" text-anchor="end" fill="#8ea3c0" font-size="11" ${F}>${fnum(t)}</text>`);
   const nt=Math.max(2,Math.floor(iw/110));for(let i=0;i<=nt;i++){const x=x0+(x1-x0)*i/nt;g+=`<text x="${X(x)}" y="${H-8}" text-anchor="${i==0?'start':i==nt?'end':'middle'}" fill="#8ea3c0" font-size="11" ${F}>${o.xfmt?o.xfmt(x):hm(x)}</text>`}
   (o.limits||[]).forEach(l=>g+=`<line x1="${m.l}" x2="${W-m.r}" y1="${Y(l.y)}" y2="${Y(l.y)}" stroke="${l.c}" stroke-dasharray="5 4"/><text x="${W-m.r-4}" y="${Y(l.y)-5}" text-anchor="end" fill="${l.c}" font-size="10" ${F}>${l.label}</text>`);
   series.forEach(s=>{let d='',pen=false;s.x.forEach((x,i)=>{const y=s.y[i];if(y==null){pen=false;return}d+=(pen?'L':'M')+X(x).toFixed(1)+' '+Y(y).toFixed(1);pen=true});
@@ -526,7 +526,7 @@ function drawTab(){
       const tb=document.createElement('div');tb.className='ctools';tb.innerHTML='<button title="Reset">⟲</button><button title="Download SVG">⤓</button>';wrap.appendChild(tb);
       tb.children[0].onclick=()=>drawTab();tb.children[1].onclick=()=>{const sv=box.querySelector('svg');if(!sv)return;const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([new XMLSerializer().serializeToString(sv)],{type:'image/svg+xml'}));a.download=(pn.title||'chart')+'.svg';a.click()};
       const p0=pn.defs[0].p;
-      lineChart(box,ser,{xmin:t0,xmax:t1,xfmt:t=>days<=2?hm(t):ymd(t).slice(5),limits:S.lim&&alertOf(p0)?[{y:alertOf(p0)[0],c:'#f43e3e',label:'Alert '+PARAMS[p0].code+': '+alertOf(p0)[0]}]:[]})});
+      lineChart(box,ser,{step:pn.defs.every(d=>PARAMS[d.p].u==='rpm')?200:0,xmin:t0,xmax:t1,xfmt:t=>days<=2?hm(t):ymd(t).slice(5),limits:S.lim&&alertOf(p0)?[{y:alertOf(p0)[0],c:'#f43e3e',label:'Alert '+PARAMS[p0].code+': '+alertOf(p0)[0]}]:[]})});
     [['smax','max'],['smin','min'],['sminl','minl'],['smed','median'],['smean','mean']].forEach(([id,k])=>$('#'+id).onchange=e=>{S.show[k]=e.target.checked;drawTab()});
     const vc=$('#vis');if(vc){vc.onclick=e=>{const x=e.target.dataset.v;if(x){S.vis=toggleIn(vis,x);drawTab()}};$('#visall').onclick=()=>{S.vis=null;drawTab()}}
     $('#full').onchange=e=>{S.full=e.target.checked;drawTab()};const ly=$('#lay');if(ly)ly.onclick=e=>{const o=e.target.dataset.o;if(o!=null){S.one=o==='1';drawTab()}};$('#lim').onchange=e=>{S.lim=e.target.checked;drawTab()};
