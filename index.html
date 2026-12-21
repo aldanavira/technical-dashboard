@@ -170,6 +170,17 @@ select:focus,input:focus{outline:1px solid var(--blue);border-color:var(--blue)}
 .mg{display:grid;grid-template-columns:repeat(4,minmax(0,1fr))}.m{display:flex;flex-direction:column}.mv{display:block}.mv b{margin-right:4px}
 .chead{display:flex;align-items:center;gap:12px;flex-wrap:wrap}.ct{display:flex;align-items:baseline}.cs{margin-left:auto;display:flex;gap:8px;flex-wrap:wrap}.sg{display:flex;gap:6px;align-items:center}.sg i{width:10px;height:3px;border-radius:2px;display:inline-block}
 @media(max-width:1100px){.eg{grid-template-columns:1fr!important}.mg{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.page{padding-top:16px}h2{margin-bottom:10px}.dnote{margin:-2px 0 10px}.tabs{margin-bottom:12px}
+.vinfo{margin:0 0 8px}.dnote{margin:0 0 12px}
+.cctl{gap:26px;align-items:flex-end;margin-bottom:10px}.cgrp{display:flex;flex-direction:column;gap:6px}.cline{display:flex;gap:8px;flex-wrap:wrap;align-items:center}.seg.lay{display:flex;width:auto}.seg.lay button{padding:6px 14px;white-space:nowrap}
+
+.tags{max-height:92px;overflow:auto}.tag.more{background:transparent;color:var(--muted);border-style:dashed}
+.plist{max-height:320px;overflow:auto;padding:4px 0;gap:0}.plist details{border-bottom:1px solid var(--line)}.plist summary{cursor:pointer;padding:8px 10px;font:700 11px var(--f-display);letter-spacing:.06em;color:var(--txt);list-style:none}.plist summary::-webkit-details-marker{display:none}
+.plist summary::before{content:'▸ ';color:var(--faint)}.plist details[open] summary::before{content:'▾ '}.plist summary i{float:right;font:10px var(--f-mono);font-style:normal;color:var(--faint)}
+.plist label{display:flex!important;gap:7px;align-items:baseline;padding:4px 12px;font:11px var(--f-mono)!important;color:var(--muted)}.plist label b{color:var(--blue);min-width:52px}.plist label span{flex:1;color:var(--txt)}.plist label em{font-style:normal;color:var(--faint)}
+.plist .vsub{padding:6px 12px 2px;font:600 9px var(--f-display);letter-spacing:.1em;color:var(--faint)}
+.vibd{margin-top:10px}.vibd summary{cursor:pointer;font:600 11px var(--f-display);color:var(--blue);margin-bottom:8px}.vibd .mg{margin-top:8px}
+.presets{max-height:none}
 </style>
 </head>
 <body>
@@ -184,36 +195,92 @@ select:focus,input:focus{outline:1px solid var(--blue);border-color:var(--blue)}
     <button class="ibtn" aria-label="Logout" title="Logout (demo)"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M16 17l5-5-5-5M21 12H9M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/></svg></button></div>
 </header>
 <div class="layout">
-<aside id="aside"><div class="sect">TECHNICAL DEPARTMENT</div><nav id="nav"></nav><div class="ltime"><div class="lt1"><i></i>LOCAL TIME</div><div id="ltd"></div><div id="ltt"></div></div></aside>
+<aside id="aside"><div class="sect">TECHNICAL DEPARTMENT</div><nav id="nav"></nav></aside>
 <main><div class="page" id="page"></div></main>
 </div></div>
 
 <script>
-/* ───────────── DEMO DATA (ganti dengan fetch ke API/DB Anda) ─────────────
-   Kontrak: DATA[vessel] = {ts:[ms...], MEPORT_RPM:[...], MESTBD_RPM:[...]} bacaan tiap 30 detik */
-const VESSELS={MBP3211:{built:2013,me:'CUMMINS KTA50-M2',gb:'REINTJES WAF 665',ae:'CUMMINS QSB7-DM'},
-               MBP1513:{built:2009,me:'CUMMINS KTA50-M2',gb:'REINTJES WAF 665',ae:'CUMMINS QSB7-DM'}};
-/* Batas dari workbook RW-VHI v6 (ME Engine Speed): N=720, L=750, Sd=770 rpm. 'run' = batas mesin dianggap menyala (asumsi, ubah sesuai kebutuhan) */
-const PARAMS={MEPORT_RPM:{unit:'rpm',run:300,n:720,warn:750,alarm:770},MESTBD_RPM:{unit:'rpm',run:300,n:720,warn:750,alarm:770}};
-const COLORS=['#2563eb','#7c3aed','#16a34a','#d97706','#db2777','#ea580c'];
+/* ───────────── KATALOG PARAMETER & DEMO DATA ─────────────
+   Sumber katalog: Vessel_Health_Parameter_Explained (sheet TB/FOTB) · daftar kapal: Vessel_Engine_Database_Phase_1
+   Batas (shutdown/warn/idle): sheet TEGUH. Data di bawah ini DEMO — ganti dengan fetch ke API/DB Anda.
+   Kontrak: DATA[vessel] = {ts:[ms...], <KEY>:[...]} dengan KEY mis. MEPORT_RPM, MESTBD_OP, AEPORT_WT, GBPORT_LOP, TSPORT_TEMP, SG_IA */
+const VESSELS={
+ 'TEGUH':{built:2008,type:'TB',me:'MITSUBISHI S12R-MPTK',gb:'TWINDISC MG5506',ae:'PERKINS 6TG2AM'},
+ 'TULUS':{built:2008,type:'TB',me:'MITSUBISHI S12R-MPTK',gb:'TWINDISC MG5506',ae:'PERKINS 6TG2AM'},
+ 'MBP3211':{built:2013,type:'TB',me:'CUMMINS KTA50-M2',gb:'REINTJES WAF665',ae:'CUMMINS QSB 7-D(M)'},
+ 'HBI02':{built:2013,type:'TB',me:'CUMMINS KTA38-M2',gb:'REINTJES WAF562L',ae:'CUMMINS 6BT5.9-GM83'},
+ 'FOTB 03':{built:2013,type:'FOTB',ae:'CUMMINS 6CT8.3-GM115 / 4BTA5.9-GM47',ecp:'CUMMINS 6BTA5.9-GM100'}};
+const EQN={ME:'Main Engine',AE:'Auxiliary Engine',ECP:'Engine Cargo Pump',GB:'Gearbox',TS:'Tailshaft',SG:'Steering Gear'};
+const EQORDER=['ME','AE','ECP','GB','TS','SG'];
+const AVEQ={TB:['ME','AE','GB','TS','SG'],FOTB:['AE','ECP']};
+const PARAMS={};
+const DEC={RPM:0,RH:0,ST:0,LOWBAT:0,WT:1,TEMP:1};
+const VIBM=[['VRMS','Velocity RMS','mm/s'],['APEAK','Peak Acceleration','m/s²'],['ARMS','Acceleration RMS','m/s²'],['KURT','Kurtosis',''],['CF','Crest Factor',''],['SK','Skewness',''],['SD','Standard Deviation',''],['PPDISP','Peak to Peak Displacement','µm']];
+/* batas dari sheet TEGUH: loS/loW = low shutdown/warn · hiW/hiS = high warn/shutdown · run = nilai Idle (RPM ≥ run = mesin hidup) */
+function thrOf(eq,code){
+  if(code==='RPM'&&eq==='ME')return{run:650,hiW:1500,hiS:1600};
+  if(code==='RPM'&&eq==='AE')return{run:850,hiW:1560,hiS:1635};
+  if(code==='RPM'&&eq==='ECP')return{run:500};
+  if(code==='RPM'&&eq==='TS')return{run:50};
+  if(code==='WT')return{hiW:90,hiS:95};
+  if(code==='OP')return{loS:1.5,loW:2,needRun:1};
+  if(code==='RH'&&eq==='ME')return{hiW:12000,hiS:17280};
+  if(code==='RH'&&eq==='AE')return{hiW:12000,hiS:21600};
+  if(code==='LOP')return{loS:1,loW:1.5,needRun:1};
+  if(code==='MBV'&&(eq==='TS'||eq==='ECP'))return{loW:3.2};
+  if(code==='TEMP'&&eq==='TS')return{hiW:30,hiS:35};
+  if(eq==='SG'&&/^I[ABC]$/.test(code))return{loS:7.65,loW:8.075,hiW:8.925,hiS:9.35,needRun:1};
+  return{}}
+function addP(eq,pos,code,desc,u,vib){const k=eq==='SG'?'SG_'+code:eq+pos+'_'+code;
+  PARAMS[k]=Object.assign({eq,pos,code,desc,u,unit:u,dec:DEC[code]!=null?DEC[code]:2,vib:!!vib},thrOf(eq,code))}
+['ME','AE'].forEach(eq=>['PORT','STBD'].forEach(pos=>{addP(eq,pos,'RPM','Engine Speed','rpm');addP(eq,pos,'RH','Running Hours','h');addP(eq,pos,'ST','Engine Status','state');addP(eq,pos,'OP','Lube Oil Pressure','bar');addP(eq,pos,'WT','Coolant Temperature','°C')}));
+['PORT','STBD'].forEach(pos=>{addP('ECP',pos,'RPM','Engine Speed','rpm');addP('ECP',pos,'RH','Running Hours','h');addP('ECP',pos,'ST','Engine Status','state');addP('ECP',pos,'OP','Lube Oil Pressure','bar');addP('ECP',pos,'WT','Coolant Temperature','°C');addP('ECP',pos,'TEMP','Cargo Pump Bearing Temp.','°C');addP('ECP',pos,'MBV','Sensor Battery Voltage','V');
+  VIBM.forEach(([c,n,u])=>['X','Y','Z'].forEach(a=>addP('ECP',pos,a+c,a+' Axis '+n,u,1)))});
+['PORT','STBD'].forEach(pos=>addP('GB',pos,'LOP','Lube Oil Pressure','bar'));
+['PORT','STBD'].forEach(pos=>{addP('TS',pos,'RPM','Tail Shaft Speed','rpm');addP('TS',pos,'TEMP','Stern Tube Temperature','°C');addP('TS',pos,'MBV','Sensor Battery Voltage','V');
+  VIBM.forEach(([c,n,u])=>['X','Y','Z'].forEach(a=>addP('TS',pos,a+c,a+' Axis '+n,u,1)))});
+[['IA','Electromotor Current Phase U','A'],['IB','Electromotor Current Phase V','A'],['IC','Electromotor Current Phase W','A'],['MBV','Module Battery Voltage','V'],['LOWBAT','Low Battery Flag','']].forEach(([c,d,u])=>addP('SG','-',c,d,u));
+const AVK={};Object.keys(AVEQ).forEach(t=>AVK[t]=Object.keys(PARAMS).filter(k=>AVEQ[t].includes(PARAMS[k].eq)));
+const vkeys=v=>AVK[VESSELS[v].type];
+function drvKey(v,p){const m=PARAMS[p],has=k=>vkeys(v).includes(k);
+  if(m.eq==='SG')return has('MEPORT_RPM')?'MEPORT_RPM':p;
+  if(m.eq==='GB'||m.eq==='TS'){const k='ME'+m.pos+'_RPM';return has(k)?k:p}
+  return m.eq+m.pos+'_RPM'}
+const COLORS=['#38bdf8','#a78bfa','#34d399','#fbbf24','#f472b6','#fb923c'];
 const STEP=30000, DAYS=37, NOW=Date.now();
 function rng(seed){return()=>{seed|=0;seed=seed+0x6D2B79F5|0;let t=Math.imul(seed^seed>>>15,1|seed);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
-const DATA={};
-Object.keys(VESSELS).forEach((v,vi)=>{
-  const r=rng(1000+vi), end=Math.floor(NOW/STEP)*STEP, n=DAYS*2880, d={ts:new Array(n)};
-  Object.keys(PARAMS).forEach(p=>d[p]=new Array(n));
-  const drift=Object.keys(PARAMS).map(()=>0);
-  for(let i=0;i<n;i++){
-    const t=end-(n-1-i)*STEP, dt=new Date(t), h=dt.getHours()+dt.getMinutes()/60, doy=Math.floor(t/86400000);
-    const sail=((h>5&&h<11)||(h>14&&h<19)||t>end-5*3600e3)&&(doy%6!==vi+1||t>end-5*3600e3);
-    d.ts[i]=t;
-    Object.keys(PARAMS).forEach((p,k)=>{
-      drift[k]=drift[k]*.98+(r()-.5)*40;
-      d[p][i]=sail?Math.max(0,705+vi*6+k*3+drift[k]*.2+(r()-.5)*6):0;
-    });
-  }
-  DATA[v]=d;
-});
+function hash(s){let h=2166136261;for(let i=0;i<s.length;i++){h^=s.charCodeAt(i);h=Math.imul(h,16777619)}return h>>>0}
+const N_PTS=DAYS*2880,END=Math.floor(NOW/STEP)*STEP,TSARR=new Array(N_PTS);
+for(let i=0;i<N_PTS;i++)TSARR[i]=END-(N_PTS-1-i)*STEP;
+const RUNC={};
+function runArr(v,eq,pos){const key=v+eq+pos;if(RUNC[key])return RUNC[key];
+  const vi=hash(v)%5,a=new Uint8Array(N_PTS),side=pos==='STBD'?1:0;
+  for(let i=0;i<N_PTS;i++){const t=TSARR[i],dt=new Date(t),h=dt.getHours()+dt.getMinutes()/60,doy=Math.floor(t/86400000),last=t>END-5*3600e3;let on;
+    if(eq==='AE')on=last||!(doy%9===vi&&h<14)&&!(side&&h>22);
+    else if(eq==='ECP')on=last||((h>8&&h<20)&&doy%3!==vi%3);
+    else on=last||(((h>5&&h<11)||(h>14&&h<19))&&doy%6!==vi+1);
+    a[i]=on?1:0}
+  return RUNC[key]=a}
+const VIBS={VRMS:[2.5,.5],APEAK:[12,3],ARMS:[4,1],KURT:[3,.3],CF:[3.5,.4],SK:[0,.2],SD:[4,1],PPDISP:[60,15]};
+function gen(v,k){const m=PARAMS[k],drvEq=(m.eq==='SG'?'ME':m.eq==='GB'||m.eq==='TS'?'ME':m.eq),drvPos=m.eq==='SG'?'PORT':m.pos,
+    run=runArr(v,drvEq,drvPos),r=rng(hash(v+k)),a=new Array(N_PTS),code=m.code.replace(/^[XYZ]/,''),vib=VIBS[code]&&m.vib;
+  let dr=0,T=32,cum=0;const base=2000+hash(v+k)%12000,nom=m.eq==='ME'?1300+hash(v)%120:m.eq==='AE'?1500:m.eq==='TS'?420:1450;
+  for(let i=0;i<N_PTS;i++){const on=run[i];dr=dr*.98+(r()-.5)*40;let x;
+    if(m.code==='RPM')x=on?Math.max(0,nom+(m.eq==='AE'?dr*.05:dr*(m.eq==='TS'?.12:.6))+(r()-.5)*(m.eq==='AE'?4:14)):0;
+    else if(m.code==='RH'){if(on)cum+=STEP/3600e3;x=base+cum}
+    else if(m.code==='ST')x=on?1:3;
+    else if(m.code==='OP'||m.code==='LOP')x=on?(m.code==='LOP'?2.2:m.eq==='ME'?4.2:4)+(r()-.5)*.3+dr*.002:0;
+    else if(m.code==='WT'){T+=((on?80:32)-T)*.01+(r()-.5)*.15;x=T}
+    else if(m.code==='TEMP'){T+=((on?(m.eq==='ECP'?45:27):(m.eq==='ECP'?30:24))-T)*.004+(r()-.5)*.08;x=T}
+    else if(m.code==='MBV')x=3.6-i*1.5e-7+(r()-.5)*.03;
+    else if(/^I[ABC]$/.test(m.code))x=on?8.5+(r()-.5)*.4:.2;
+    else if(m.code==='LOWBAT')x=0;
+    else if(vib)x=(on?1:.1)*(vib[0]+(r()-.5)*2*vib[1]);
+    else x=0;
+    a[i]=x}
+  return a}
+const DATA=new Proxy({},{get(t,v){if(typeof v!=='string'||!(v in VESSELS))return undefined;
+  if(!t[v])t[v]=new Proxy({ts:TSARR},{get(o,p){if(p in o)return o[p];if(typeof p==='string'&&PARAMS[p])o[p]=gen(v,p);return o[p]}});return t[v]}});
 
 /* ───────────── helpers ───────────── */
 const $=s=>document.querySelector(s), pad=n=>String(n).padStart(2,'0');
@@ -229,12 +296,17 @@ function dayStart(s){const[y,m,d]=s.split('-').map(Number);return new Date(y,m-1
 function resample(v,p,a,b,ms){const d=DATA[v],out={x:[],y:[]};let cur=null,sum=0,c=0;
   for(let i=a;i<b;i++){const k=Math.floor(d.ts[i]/ms)*ms;if(cur!==null&&k!==cur){out.x.push(cur);out.y.push(sum/c);sum=0;c=0}cur=k;sum+=d[p][i];c++}
   if(c){out.x.push(cur);out.y.push(sum/c)}return out}
-function stats(v,p,a,b){const d=DATA[v],thr=PARAMS[p].run,arr=[];let mx=-1,mi=-1;
-  for(let i=a;i<b;i++){const x=d[p][i];if(S.onlyRun&&x<thr)continue;arr.push(x);if(mx<0||x>d[p][mx])mx=i;if(mi<0||x<d[p][mi])mi=i}
+function stats(v,p,a,b){const d=DATA[v][p],dk=drvKey(v,p),dd=DATA[v][dk],thr=PARAMS[dk].run,arr=[];let mx=-1,mi=-1;
+  for(let i=a;i<b;i++){if(S.onlyRun&&!(dd[i]>=thr))continue;const x=d[i];arr.push(x);if(mx<0||x>d[mx])mx=i;if(mi<0||x<d[mi])mi=i}
   if(!arr.length)return null;const s=[...arr].sort((x,y)=>x-y),n=s.length;
   return{min:s[0],max:s[n-1],mean:arr.reduce((x,y)=>x+y,0)/n,median:n%2?s[n>>1]:(s[n/2-1]+s[n/2])/2,hours:n*STEP/3600e3,imax:mx,imin:mi}}
-function status(val,p){const c=PARAMS[p];if(val==null||val<c.run)return['OFF','s-off','var(--muted)'];
-  if(val>=c.alarm)return['CRITICAL','s-bad','var(--bad)'];if(val>=c.warn)return['NEED ATTENTION','s-warn','var(--warn)'];return['GOOD','s-good','var(--good)']}
+function status(val,p,on){const c=PARAMS[p],OFF=['OFF','s-off','var(--muted)'];
+  if(val==null)return OFF;if(c.code==='RPM'&&c.run!=null&&val<c.run)return OFF;if(c.needRun&&on===false)return OFF;
+  if((c.loS!=null&&val<=c.loS)||(c.hiS!=null&&val>=c.hiS))return['CRITICAL','s-bad','var(--bad)'];
+  if((c.loW!=null&&val<=c.loW)||(c.hiW!=null&&val>=c.hiW))return['NEED ATTENTION','s-warn','var(--warn)'];
+  if(c.loS==null&&c.loW==null&&c.hiW==null&&c.hiS==null)return['—','s-off','var(--txt)'];
+  return['GOOD','s-good','var(--good)']}
+const alertOf=p=>{const c=PARAMS[p];return c.hiW!=null?[c.hiW,'High warn']:c.loW!=null?[c.loW,'Low warn']:null};
 
 /* ───────────── SVG charts ───────────── */
 function niceTicks(lo,hi,n=5){if(lo===hi){lo-=1;hi+=1}const raw=(hi-lo)/n,mag=Math.pow(10,Math.floor(Math.log10(raw))),f=raw/mag,
@@ -252,7 +324,7 @@ function lineChart(el,series,o={}){
   (o.limits||[]).forEach(l=>g+=`<line x1="${m.l}" x2="${W-m.r}" y1="${Y(l.y)}" y2="${Y(l.y)}" stroke="${l.c}" stroke-dasharray="5 4"/><text x="${W-m.r-4}" y="${Y(l.y)-5}" text-anchor="end" fill="${l.c}" font-size="10" ${F}>${l.label}</text>`);
   series.forEach(s=>{let d='',pen=false;s.x.forEach((x,i)=>{const y=s.y[i];if(y==null){pen=false;return}d+=(pen?'L':'M')+X(x).toFixed(1)+' '+Y(y).toFixed(1);pen=true});
     g+=`<path d="${d}" fill="none" stroke="${s.c}" stroke-width="${s.w||1.5}" ${s.dash?`stroke-dasharray="${s.dash}"`:''} stroke-linejoin="round"/>`;
-    (s.hl||[]).forEach(h=>g+=`<line x1="${m.l}" x2="${W-m.r}" y1="${Y(h.y)}" y2="${Y(h.y)}" stroke="${s.c}" stroke-dasharray="${h.dash}" stroke-opacity=".85"/><text x="${m.l+4}" y="${Y(h.y)-4}" fill="${s.c}" font-size="10" ${F}>${h.label}</text>`);
+    (s.hl||[]).forEach(h=>{const R=/median/.test(h.label);g+=`<line x1="${m.l}" x2="${W-m.r}" y1="${Y(h.y)}" y2="${Y(h.y)}" stroke="${s.c}" stroke-dasharray="${h.dash}" stroke-opacity=".85"/><text x="${R?W-m.r-4:m.l+4}" y="${R?Y(h.y)+12:Y(h.y)-4}" text-anchor="${R?'end':'start'}" fill="${s.c}" font-size="10" ${F}>${h.label}</text>`});
     (s.pts||[]).forEach(q=>g+=`<circle cx="${X(q.x)}" cy="${Y(q.y)}" r="4.5" fill="${s.c}" stroke="#111c30" stroke-width="1.5"/><text x="${Math.min(X(q.x)+7,W-m.r-70)}" y="${Y(q.y)+(q.below?15:-8)}" fill="${s.c}" font-size="10" ${F}>${q.label}</text>`)});
   el.innerHTML=`<div class="legend">${series.map(s=>`<span><i style="background:${s.c}"></i>${s.name}</span>`).join('')}</div><svg viewBox="0 0 ${W} ${H}" height="${H}">${g}<line id="cur" y1="${m.t}" y2="${m.t+ih}" stroke="#2563eb" stroke-opacity=".5" style="display:none"/></svg><div class="tip"></div>`;
   const svg=el.querySelector('svg'),tip=el.querySelector('.tip'),cur=el.querySelector('#cur'),ref=series[0];
@@ -277,7 +349,7 @@ function groupedBar(el,cats,series,o={}){
 
 /* ───────────── state ───────────── */
 const ALL=['min','mean','median','max'];
-const S={page:'sensor',fcol:false,htab:'over',tab:'latest',vis:null,pmode:'latest',day:ymd(NOW),month:ymd(NOW).slice(0,7),mode:'single',vessel:'MBP3211',cmpv:Object.keys(VESSELS),params:Object.keys(PARAMS),
+const S={page:'sensor',fcol:false,htab:'over',tab:'latest',vis:null,pmode:'latest',day:ymd(NOW),month:ymd(NOW).slice(0,7),mode:'single',vessel:'MBP3211',cmpv:['MBP3211','TEGUH'],params:['MEPORT_RPM','MESTBD_RPM'],open:{},
   from:ymd(NOW-7*86400000),to:ymd(NOW),stats:[...ALL],group:'range',onlyRun:false,
   show:{max:true,min:true,minl:true,median:true,mean:true},full:false,one:false,lim:true,plist:false,
   win:180,auto:false,band:10,metric:'mean'};
@@ -286,6 +358,10 @@ const NAV=[['health','Vessel Health Monitoring',ICON('<path d="M4 18l3-8 4 4 3-6
   ['sensor','Sensor',ICON('<path d="M3 12h4l2.5-6 4 12 2.5-6H21"/>')],
   ['maint','Maintenance Schedule',ICON('<path d="M7 3v4M17 3v4M3 9h18M5 5h14v16H5z"/><path d="M9 13h2v2H9z"/><path d="M13 13h2v2h-2z"/>')],
   ['class','Class Certificate',ICON('<path d="M12 2l7 4v6c0 4-3 7-7 8-4-1-7-4-7-8V6z"/><path d="M9 12l2 2 4-4"/>')]];
+function availKeys(){const sets=vs().map(v=>vkeys(v));return sets[0].filter(k=>sets.every(x=>x.includes(k)))}
+function fixParams(){const A=availKeys();let ps=S.params.filter(p=>A.includes(p));
+  if(!ps.length){ps=A.filter(k=>PARAMS[k].code==='RPM'&&PARAMS[k].eq==='ME');if(!ps.length)ps=A.filter(k=>PARAMS[k].code==='RPM').slice(0,2);if(!ps.length)ps=A.slice(0,1)}
+  S.params=ps;S.vis=null}
 const vs=()=>S.mode==='single'?[S.vessel]:(S.cmpv.length?S.cmpv:[Object.keys(VESSELS)[0]]);
 function lastTs(){return Math.max(...vs().map(v=>DATA[v].ts.at(-1)))}
 function period(){
@@ -303,7 +379,7 @@ function renderNav(){
   document.querySelectorAll('#nav button').forEach(b=>b.onclick=()=>{S.page=b.dataset.k;renderNav();render()});
   $('#burger').onclick=()=>$('#aside').classList.toggle('col')}
 const BULAN=['Januari','Februari','Maret','April','Mei','Juni','Juli','Agustus','September','Oktober','November','Desember'];
-function tick(){const d=new Date();{const l=$('#ltd');if(l){l.textContent=`${pad(d.getDate())} ${BULAN[d.getMonth()]} ${d.getFullYear()}`;$('#ltt').textContent=`${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`}}$('#clock').textContent=`${pad(d.getDate())} ${BULAN[d.getMonth()]} ${d.getFullYear()} · ${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`}
+function tick(){const d=new Date();$('#clock').textContent=`${pad(d.getDate())} ${BULAN[d.getMonth()]} ${d.getFullYear()} · ${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`}
 setInterval(tick,1000);tick();
 setInterval(()=>{if(S.page==='sensor'&&S.pmode==='latest'&&S.auto)drawTab()},30000);
 
@@ -332,22 +408,44 @@ function wirePeriod(){
   if($('#prev')){$('#prev').onclick=()=>step(-1);$('#next').onclick=()=>step(1)}
   document.querySelectorAll('[data-pre]').forEach(b=>b.onclick=()=>{const n=+b.dataset.pre;S.to=ymd(NOW);S.from=ymd(NOW-n*86400000);$('#from').value=S.from;$('#to').value=S.to;drawTab()});
 }
+function presetList(){const A=availKeys(),f=fn=>A.filter(fn),has=eq=>A.some(k=>PARAMS[k].eq===eq);
+  const out=[];
+  if(has('ME'))out.push(['ME RPM',f(k=>PARAMS[k].eq==='ME'&&PARAMS[k].code==='RPM')],['ME All',f(k=>PARAMS[k].eq==='ME')]);
+  if(has('AE'))out.push(['AE',f(k=>PARAMS[k].eq==='AE')]);if(has('ECP'))out.push(['ECP',f(k=>PARAMS[k].eq==='ECP'&&!PARAMS[k].vib)]);
+  if(has('GB'))out.push(['GB',f(k=>PARAMS[k].eq==='GB')]);if(has('TS'))out.push(['TS',f(k=>PARAMS[k].eq==='TS'&&!PARAMS[k].vib)],['TS Vib',f(k=>PARAMS[k].eq==='TS'&&PARAMS[k].vib)]);
+  if(has('SG'))out.push(['SG',f(k=>PARAMS[k].eq==='SG')]);return out}
+const MAXTAGS=6;
+function tagsHTML(){const ps=S.params,sh=ps.slice(0,MAXTAGS);return sh.map(x=>`<span class="tag">${x} <b data-rm="${x}">×</b></span>`).join('')+(ps.length>MAXTAGS?`<span class="tag more">+${ps.length-MAXTAGS} more</span>`:'')}
+function plistHTML(){const A=availKeys(),out=[];
+  EQORDER.forEach(eq=>{const poss=[...new Set(A.filter(k=>PARAMS[k].eq===eq).map(k=>PARAMS[k].pos))];
+    poss.forEach(pos=>{const ks=A.filter(k=>PARAMS[k].eq===eq&&PARAMS[k].pos===pos),core=ks.filter(k=>!PARAMS[k].vib),vib=ks.filter(k=>PARAMS[k].vib),g=eq+pos,nsel=ks.filter(k=>S.params.includes(k)).length;
+      const row=k=>`<label title="${k}"><input type="checkbox" data-ps="${k}" ${S.params.includes(k)?'checked':''}> <b>${PARAMS[k].code}</b> <span>${PARAMS[k].desc}</span> <em>${PARAMS[k].u}</em></label>`;
+      out.push(`<details data-g="${g}" ${S.open[g]?'open':''}><summary>${EQN[eq]}${pos!=='-'?' · '+pos:''} <i>${nsel}/${ks.length}</i></summary>${core.map(row).join('')}${vib.length?`<div class="vsub">Vibration</div>${vib.map(row).join('')}`:''}</details>`)})});
+  return out.join('')}
+function refreshParams(){const t=$('#tags');if(t)t.innerHTML=tagsHTML();const c=$('#pcount');if(c)c.textContent=`Sensor parameters (${S.params.length}/${availKeys().length})`;
+  document.querySelectorAll('.plist details').forEach(d=>{const ks=availKeys().filter(k=>PARAMS[k].eq+PARAMS[k].pos===d.dataset.g);d.querySelector('summary i').textContent=ks.filter(k=>S.params.includes(k)).length+'/'+ks.length});
+  wireTags();drawTab()}
+function wireTags(){document.querySelectorAll('[data-rm]').forEach(b=>b.onclick=()=>{S.params=toggleIn(S.params,b.dataset.rm);S.vis=null;document.querySelectorAll('[data-ps]').forEach(c=>c.checked=S.params.includes(c.dataset.ps));refreshParams()})}
 function render(){
   const P=$('#page');
   if(S.page==='health'){P.innerHTML=healthHTML();return wireHealth()}
   if(S.page!=='sensor')return P.innerHTML=`<h2>${NAV.find(n=>n[0]===S.page)[1]}</h2><p class="sub">Coming soon.</p>`;
-  const V=Object.keys(VESSELS);
-  P.innerHTML=`<h2>Sensor Monitoring</h2><p class="sub">Engine sensor readings — latest snapshot, trend, statistics and time at level.</p>
+  const V=Object.keys(VESSELS);fixParams();
+  P.innerHTML=`<h2>Sensor Monitoring</h2>
+  <div class="vinfo"><table><tr><th>Vessel</th><th>Built</th><th>Main engine</th><th>Gearbox</th><th>Auxiliary engine</th></tr>
+    ${vs().map(x=>{const cell=(eq)=>['PORT','STBD'].map(pos=>{const n=vkeys(x).filter(k=>PARAMS[k].eq===eq&&PARAMS[k].pos===pos).length;return `<span class="pt">${pos}</span> ${n?`Active (${n} sensors)`:'—'}`}).join('<br>');
+      return `<tr><td class="vn">${x}</td><td class="mono">${VESSELS[x].built||'—'}</td><td title="${VESSELS[x].me||''}">${cell('ME')}</td><td title="${VESSELS[x].gb||''}">${cell('GB')}</td><td title="${VESSELS[x].ae||''}">${cell('AE')}</td></tr>`}).join('')}</table></div>
+  <div class="dnote">Data available: ${fdt(DATA[vs()[0]].ts[0]).slice(0,16)} → ${fdt(DATA[vs()[0]].ts.at(-1)).slice(0,16)} · Last sync: ${fdt(lastTs()).slice(0,16)} (WITA) · demo data</div>
   <div class="fstrip"><div class="fsum" id="fsum"></div><button class="btn" id="refr">Refresh</button><button class="btn" id="exp">Export data</button><button class="btn" id="fcol">${S.fcol?'Show filters ▾':'Hide filters ▴'}</button></div>
   <div class="fbody" id="fbody" style="${S.fcol?'display:none':''}"><div class="fgrid">
     <div class="fg"><h4>1. Vessel</h4><div class="hint">Mode (${V.length} in DB)</div>
       <div class="radio"><label><input type="radio" name="mode" value="single" ${S.mode==='single'?'checked':''}> Single</label><label><input type="radio" name="mode" value="compare" ${S.mode==='compare'?'checked':''}> Compare</label></div>
       ${S.mode==='single'?`<label class="f">Vessel<select id="vsel">${V.map(x=>`<option ${x===S.vessel?'selected':''}>${x}</option>`).join('')}</select></label>`
         :`<label class="f">Vessels (pilih 2 atau lebih)</label>${chips('cv',V,S.cmpv)}`}</div>
-    <div class="fg"><h4>2. Parameters <span class="plinks"><a id="pall">All</a><a id="pclr">Clear</a></span></h4><div class="hint">Sensor parameters (${S.params.length}/${Object.keys(PARAMS).length})</div>
-      <div class="presets">${['ME RPM','ME All','GB','TS','SG'].map(x=>`<span class="pre ${['GB','TS','SG'].includes(x)?'dis':''}" data-pre="${x}" ${['GB','TS','SG'].includes(x)?'title="Demo: belum ada data sensor ini"':''}>${x}</span>`).join('')}</div>
-      <div class="selbox"><div class="tags">${S.params.map(x=>`<span class="tag">${x} <b data-rm="${x}">×</b></span>`).join('')}</div><div class="choose" id="choose">+ Choose sensors (${Object.keys(PARAMS).length})</div>
-      ${S.plist?`<div class="plist">${Object.keys(PARAMS).map(x=>`<label><input type="checkbox" data-ps="${x}" ${S.params.includes(x)?'checked':''}> ${x}</label>`).join('')}</div>`:''}</div></div>
+    <div class="fg"><h4>2. Parameters <span class="plinks"><a id="pall">All</a><a id="pclr">Clear</a></span></h4><div class="hint" id="pcount">Sensor parameters (${S.params.length}/${availKeys().length})</div>
+      <div class="presets">${presetList().map(([l,ks])=>`<span class="pre" data-ppre="${l}">${l}</span>`).join('')}</div>
+      <div class="selbox"><div class="tags" id="tags">${tagsHTML()}</div><div class="choose" id="choose">${S.plist?'− Close list':'+ Choose sensors ('+availKeys().length+')'}</div>
+      ${S.plist?`<div class="plist">${plistHTML()}</div>`:''}</div></div>
     <div class="fg"><h4>3. Period</h4><div class="hint">View (WITA)</div>
       <div class="seg" id="pm">${[['latest','Latest'],['daily','Daily'],['monthly','Monthly'],['custom','Custom']].map(([k,l])=>`<button data-m="${k}" class="${S.pmode===k?'on':''}">${l}</button>`).join('')}</div>
       ${periodUI()}</div>
@@ -355,20 +453,19 @@ function render(){
       <label class="f" style="margin-top:10px">Group statistics<select id="grp">${[['range','Whole selected range'],['day','Per day'],['month','Per month']].map(([k,l])=>`<option value="${k}" ${S.group===k?'selected':''}>${l}</option>`).join('')}</select></label>
       <label class="c" style="display:flex;gap:7px;margin-top:10px;color:var(--muted);font-size:.8rem;cursor:pointer"><input type="checkbox" id="onlyrun" ${S.onlyRun?'checked':''}> Only when engine running <span title="Hanya bacaan dengan rpm di atas batas mesin menyala (300 rpm)" style="cursor:help">ⓘ</span></label></div>
   </div></div>
-  <div class="vinfo"><table><tr><th>Vessel</th><th>Built</th><th>Main engine</th><th>Gearbox</th><th>Auxiliary engine</th></tr>
-    ${vs().map(x=>`<tr><td class="vn">${x}</td><td class="mono">${VESSELS[x].built||'—'}</td><td title="${VESSELS[x].me}"><span class="pt">PORT</span> Active (8 sensors)<br><span class="pt">STBD</span> Active (8 sensors)</td><td title="${VESSELS[x].gb}"><span class="pt">PORT</span> Active (2 sensors)<br><span class="pt">STBD</span> Active (2 sensors)</td><td title="${VESSELS[x].ae}"><span class="pt">PORT</span> —<br><span class="pt">STBD</span> —</td></tr>`).join('')}</table></div>
-  <div class="dnote">Data available: ${fdt(DATA[vs()[0]].ts[0]).slice(0,16)} → ${fdt(DATA[vs()[0]].ts.at(-1)).slice(0,16)} · Last sync: ${fdt(lastTs()).slice(0,16)} (WITA) · demo data</div>
+  
   <div class="tabs" id="tabs">${[['latest','Latest snapshot'],['trend','Trend'],['stats','Statistics'],['level','Time at level'],['data','Data']].map(([k,l])=>`<button class="${S.tab===k?'on':''}" data-t="${k}">${l}</button>`).join('')}</div>
   <div id="tab"></div>`;
   document.querySelectorAll('input[name=mode]').forEach(r=>r.onchange=e=>{S.mode=e.target.value;render()});
   const vsel=$('#vsel');if(vsel)vsel.onchange=e=>{S.vessel=e.target.value;render()};
   const cv=$('#cv');if(cv)cv.onclick=e=>{const x=e.target.dataset.v;if(x){S.cmpv=toggleIn(S.cmpv,x);render()}};
-  const PA=Object.keys(PARAMS);
-  $('#pall').onclick=()=>{S.params=[...PA];render()};$('#pclr').onclick=()=>{S.params=[PA[0]];render()};
-  document.querySelectorAll('.pre:not(.dis)').forEach(b=>b.onclick=()=>{S.params=PA.filter(x=>x.startsWith('ME'));render()});
-  document.querySelectorAll('[data-rm]').forEach(b=>b.onclick=()=>{S.params=toggleIn(S.params,b.dataset.rm);render()});
+  $('#pall').onclick=()=>{S.params=availKeys().filter(k=>!PARAMS[k].vib).slice(0,12);S.vis=null;render()};
+  $('#pclr').onclick=()=>{S.params=[S.params[0]];S.vis=null;render()};
+  document.querySelectorAll('.pre').forEach(b=>b.onclick=()=>{const it=presetList().find(x=>x[0]===b.dataset.ppre);if(it){S.params=it[1];S.vis=null;render()}});
+  wireTags();
   $('#choose').onclick=()=>{S.plist=!S.plist;render()};
-  document.querySelectorAll('[data-ps]').forEach(b=>b.onchange=()=>{S.params=toggleIn(S.params,b.dataset.ps);render()});
+  document.querySelectorAll('[data-ps]').forEach(b=>b.onchange=()=>{S.params=toggleIn(S.params,b.dataset.ps);S.vis=null;if(!b.checked&&S.params.includes(b.dataset.ps))b.checked=true;refreshParams()});
+  document.querySelectorAll('.plist details').forEach(d=>d.addEventListener('toggle',()=>{S.open[d.dataset.g]=d.open}));
   $('#refr').onclick=()=>drawTab();
   $('#st').onclick=e=>{const x=e.target.dataset.v;if(x){S.stats=ALL.filter(k=>toggleIn(S.stats,x,0).includes(k));syncShow();render()}};
   $('#pm').onclick=e=>{const m=e.target.dataset.m;if(!m)return;S.pmode=m;if(m==='monthly')S.group='day';else if(m!=='custom')S.group='range';render()};
@@ -386,33 +483,34 @@ function panels(){const vis=S.vis&&S.params.some(x=>S.vis.includes(x))?S.params.
 
 function summaryText(){
   const pm={latest:'Latest '+(S.win>=60?S.win/60+' h':S.win+' min'),daily:S.day,monthly:S.month,custom:S.from+' → '+S.to}[S.pmode];
-  return `<b>${vs().join(' + ')}</b> · ${S.params.join(', ')} · <b>${pm}</b> · ${S.stats.length?S.stats.join(' '):'no stats'}${S.onlyRun?' · running only':''}`}
+  return `<b>${vs().join(' + ')}</b> · ${S.params.length>3?S.params.slice(0,3).join(', ')+' +'+(S.params.length-3):S.params.join(', ')} · <b>${pm}</b> · ${S.stats.length?S.stats.join(' '):'no stats'}${S.onlyRun?' · running only':''}`}
 function drawTab(){
   const fs=$('#fsum');if(fs)fs.innerHTML=summaryText();
   const T=$('#tab'),V=vs(),[t0,t1]=period(),days=(t1-t0)/86400000;
 
   /* ---------- LATEST SNAPSHOT ---------- */
   if(S.tab==='latest'){
-    const lt=lastTs(),mk=(a,b,c)=>`<div class="m"><span class="mk">${a}</span><span class="ml">${b}</span><span class="mv">${c}</span></div>`;
-    const stb=(on)=>`<span class="stb ${on?'run':''}"><i></i>${on?'RUNNING':'ENGINE STAND BY'}</span>`;
-    const eq=(code,name,on,ms,upd)=>`<div class="eq"><div class="eqh"><span class="code">${code}</span><span class="en">${name}</span>${stb(on)}</div><div class="mg">${ms.join('')}</div><div class="upd">Updated ${upd}</div></div>`;
-    const sect=(t,tag,body,cols)=>`<div class="esec"><div class="et">${t} <i>${tag}</i></div><div class="eg ${tag==='TS'||tag==='SG'?'g':''}" style="grid-template-columns:repeat(${cols},minmax(0,1fr))">${body}</div></div>`;
-    T.innerHTML=`<div class="banner">Latest stored sensor readings grouped by equipment (left: <b class="c1">PORT</b>, right: <b>STBD</b>) in WITA (UTC+8). Running thresholds: <b>ME ≥ ${PARAMS.MEPORT_RPM.run} RPM</b>. Nilai selain RPM = contoh demo.</div>`+V.map(v=>{
-      const d=DATA[v],up=fdt(lt),rp=d.MEPORT_RPM.at(-1),rs=d.MESTBD_RPM.at(-1),on=r=>r>=PARAMS.MEPORT_RPM.run,k=v==='MBP3211'?0:1;
-      const me=(side,r,wt,oth)=>eq('ME_'+side,'Main Engine · '+side,on(r),[mk('RPM','Engine Speed',`<b style="color:${status(r,'MEPORT_RPM')[2]}">${fnum(r)}</b><small>rpm</small>`),mk('OP','Lube Oil Pressure',`<b>${(on(r)?4.1:1.82+k*.1).toFixed(2)}</b><small>bar</small>`),mk('OT','Lube Oil Temp.',`<b>${(on(r)?78.5:80.8).toFixed(1)}</b><small>°C</small>`),mk('WT','Coolant Temp.',`<b>${wt}</b><small>°C</small>`),mk('WP','Coolant Pressure',`<b>2.9</b><small>bar</small>`),mk('BT','Battery Voltage',`<b>${oth}</b><small>V</small>`),mk('RH','Running Hours',`<b>${side==='PORT'?'2,900':'14,911'}</b><small>h</small>`),mk('ST','Engine Status',`<b>${on(r)?1:3}</b><small>state</small>`)],up);
-      const gb=side=>eq('GB_'+side,'Gearbox · '+side,on(side==='PORT'?rp:rs),[mk('OP','Lube Oil Pressure',`<b>${side==='PORT'?'3.25':'3.18'}</b><small>bar</small>`),mk('OT','Lube Oil Temp.',`<b>${side==='PORT'?'85.4':'86.1'}</b><small>°C</small>`)],up);
-      return `<div class="vcard"><div class="vhead"><span class="vb">${v.slice(0,2)}</span><b>${v}</b><span class="lp">Last packet: ${up} WITA</span></div>`
-       +sect('MAIN ENGINE','ME',me('PORT',rp,'78.0','20.7')+me('STBD',rs,'64.5','21.1'),2)
-       +sect('GEARBOX','GB',gb('PORT')+gb('STBD'),2)
-       +sect('TAILSHAFT','TS',eq('TS','Tailshaft',on(rp),[mk('RPM','Tail Shaft Speed',`<b>1,200</b><small>rpm</small>`),mk('TMP','Stern Tube Temp.',`<b>42.5</b><small>°C</small>`)],up),2)
-       +sect('STEERING GEAR','SG',eq('SG','Steering Gear',on(rp),[mk('CRN','Electromotor Current',`<b>4.2</b><small>A</small>`)],up),2)+`</div>`}).join('')}
+    const lt=lastTs();
+    T.innerHTML=V.map(v=>{
+      const d=DATA[v],up=fdt(lt),keys=vkeys(v);
+      const driverOn=p=>{const dk=drvKey(v,p);return d[dk].at(-1)>=PARAMS[dk].run};
+      const tile=p=>{const m=PARAMS[p],val=d[p].at(-1),[l,c,col]=status(val,p,driverOn(p));
+        return `<div class="m" title="${p}"><span class="mk">${m.code}</span><span class="ml">${m.desc}</span><span class="mv"><b style="${c==='s-off'||l==='—'?'':'color:'+col}">${fnum(val,m.dec)}</b><small>${m.u}</small></span></div>`};
+      const card=(eq,pos)=>{const ks=keys.filter(k=>PARAMS[k].eq===eq&&PARAMS[k].pos===pos),core=ks.filter(k=>!PARAMS[k].vib),vib=ks.filter(k=>PARAMS[k].vib),on=driverOn(ks[0]),
+          code=eq==='SG'?'SG':eq+'_'+pos,name=EQN[eq]+(pos!=='-'?' · '+pos:'');
+        return `<div class="eq"><div class="eqh"><span class="code">${code}</span><span class="en">${name}</span><span class="stb ${on?'run':''}"><i></i>${on?'RUNNING':'ENGINE STAND BY'}</span></div><div class="mg">${core.map(tile).join('')}</div>${vib.length?`<details class="vibd"><summary>Vibration (${vib.length} sensors)</summary><div class="mg">${vib.map(tile).join('')}</div></details>`:''}<div class="upd">Updated ${up} WITA</div></div>`};
+      const sec=eq=>{const poss=[...new Set(keys.filter(k=>PARAMS[k].eq===eq).map(k=>PARAMS[k].pos))];if(!poss.length)return '';
+        return `<div class="esec"><div class="et">${EQN[eq].toUpperCase()} <i>${eq}</i></div><div class="eg ${eq==='TS'||eq==='SG'?'g':''}" style="grid-template-columns:repeat(${poss.length>1?2:1},minmax(0,1fr))">${poss.map(pp=>card(eq,pp)).join('')}</div></div>`};
+      return `<div class="vcard"><div class="vhead"><span class="vb">${v.slice(0,2)}</span><b>${v}</b><span class="lp">Last packet: ${up} WITA</span></div>${EQORDER.map(sec).join('')}</div>`}).join('');
+  }
   /* ---------- TREND ---------- */
   if(S.tab==='trend'){
     const full=(S.full&&days<=2)||(S.pmode==='latest'&&days<=1.01),ms=full?0:days<=14?300000:days<=31?1800000:3600000,lbl=full?'30 s readings':ms===300000?'5 min averages':ms===1800000?'30 min averages':'1 h averages';
     const vis=S.vis&&S.params.some(x=>S.vis.includes(x))?S.params.filter(x=>S.vis.includes(x)):S.params;
     T.innerHTML=`<div class="note" style="margin-top:0">Chart: ${lbl}${S.full&&days>2?' (full resolution hanya untuk ≤ 2 hari)':''}. Statistik &amp; garis min/mean/median/max ${S.onlyRun?'<b>hanya menghitung saat engine running</b>':'menghitung semua bacaan'}.${S.params.length>1?'':''}</div>
-      ${S.params.length>1?`<div class="opts" style="margin-bottom:8px"><span class="sect" style="margin:0">Show in chart</span>${chips('vis',S.params,vis,'sm')}<button class="btn" id="visall" style="padding:5px 10px">All</button></div>`:''}
-      <div class="opts">${chk('smax','Max point',S.show.max)}${chk('smin','Min point',S.show.min)}${chk('sminl','Min line',S.show.minl)}${chk('smed','Median line',S.show.median)}${chk('smean','Mean line',S.show.mean)}${chk('full','Full resolution - 30s',S.full)}${chk('one','Show all parameters in one chart',S.one)}${chk('lim','Alert line',S.lim)}</div><div id="charts"></div>`;
+      ${S.params.length>1?`<div class="opts cctl"><div class="cgrp"><span class="sect">Parameters in chart (${vis.length}/${S.params.length})</span><div class="cline">${chips('vis',S.params,vis,'sm')}<button class="btn" id="visall" style="padding:4px 10px">All</button></div></div>
+      <div class="cgrp"><span class="sect">Layout</span><div class="seg lay" id="lay"><button data-o="0" class="${!S.one?'on':''}">1 chart / parameter</button><button data-o="1" class="${S.one?'on':''}">All in one chart</button></div></div></div>`:''}
+      <div class="opts">${chk('smax','Max point',S.show.max)}${chk('smin','Min point',S.show.min)}${chk('sminl','Min line',S.show.minl)}${chk('smed','Median line',S.show.median)}${chk('smean','Mean line',S.show.mean)}${chk('full','Full resolution - 30s',S.full)}${chk('lim','Alert line (batas warn)',S.lim)}</div><div id="charts"></div>`;
     panels().forEach((pn,k)=>{const wrap=document.createElement('div');wrap.className='cpanel';wrap.innerHTML='<div class="chead"></div><div class="chart"></div>';$('#charts').appendChild(wrap);const box=wrap.querySelector('.chart'),chead=wrap.querySelector('.chead'),chipsHTML=[];
       const ser=pn.defs.map(d=>{const[a,b]=slice(d.v,t0,t1),xy=full?{x:DATA[d.v].ts.slice(a,b),y:DATA[d.v][d.p].slice(a,b)}:resample(d.v,d.p,a,b,ms);
         const st=stats(d.v,d.p,a,b),s={name:d.name,c:d.c,...xy,hl:[],pts:[]};
@@ -424,14 +522,14 @@ function drawTab(){
           if(S.show.max)s.pts.push({x:DATA[d.v].ts[st.imax],y:st.max,label:`max ${fnum(st.max)}`});
           if(S.show.min)s.pts.push({x:DATA[d.v].ts[st.imin],y:st.min,label:`min ${fnum(st.min)}`,below:true})}
         return s});
-      chead.innerHTML=`<div class="ct"><b>${pn.title}</b><span>${pn.defs[0].p.endsWith('RPM')?'Engine Speed · rpm':''}${S.onlyRun?' · running only':''}</span></div><div class="cs">${chipsHTML.join('')}</div>`;
+      chead.innerHTML=`<div class="ct"><b>${pn.title}</b><span>${pn.defs.length===1||new Set(pn.defs.map(d=>d.p)).size===1?PARAMS[pn.defs[0].p].desc+' · '+PARAMS[pn.defs[0].p].u:[...new Set(pn.defs.map(d=>PARAMS[d.p].u))].length>1?'satuan berbeda':PARAMS[pn.defs[0].p].u}${S.onlyRun?' · running only':''}</span></div><div class="cs">${chipsHTML.join('')}</div>`;
       const tb=document.createElement('div');tb.className='ctools';tb.innerHTML='<button title="Reset">⟲</button><button title="Download SVG">⤓</button>';wrap.appendChild(tb);
       tb.children[0].onclick=()=>drawTab();tb.children[1].onclick=()=>{const sv=box.querySelector('svg');if(!sv)return;const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([new XMLSerializer().serializeToString(sv)],{type:'image/svg+xml'}));a.download=(pn.title||'chart')+'.svg';a.click()};
       const p0=pn.defs[0].p;
-      lineChart(box,ser,{xmin:t0,xmax:t1,xfmt:t=>days<=2?hm(t):ymd(t).slice(5),limits:S.lim?[{y:PARAMS[p0].warn,c:'#f43e3e',label:'Alert RPM: '+PARAMS[p0].warn}]:[]})});
+      lineChart(box,ser,{xmin:t0,xmax:t1,xfmt:t=>days<=2?hm(t):ymd(t).slice(5),limits:S.lim&&alertOf(p0)?[{y:alertOf(p0)[0],c:'#f43e3e',label:'Alert '+PARAMS[p0].code+': '+alertOf(p0)[0]}]:[]})});
     [['smax','max'],['smin','min'],['sminl','minl'],['smed','median'],['smean','mean']].forEach(([id,k])=>$('#'+id).onchange=e=>{S.show[k]=e.target.checked;drawTab()});
     const vc=$('#vis');if(vc){vc.onclick=e=>{const x=e.target.dataset.v;if(x){S.vis=toggleIn(vis,x);drawTab()}};$('#visall').onclick=()=>{S.vis=null;drawTab()}}
-    $('#full').onchange=e=>{S.full=e.target.checked;drawTab()};$('#one').onchange=e=>{S.one=e.target.checked;drawTab()};$('#lim').onchange=e=>{S.lim=e.target.checked;drawTab()};
+    $('#full').onchange=e=>{S.full=e.target.checked;drawTab()};const ly=$('#lay');if(ly)ly.onclick=e=>{const o=e.target.dataset.o;if(o!=null){S.one=o==='1';drawTab()}};$('#lim').onchange=e=>{S.lim=e.target.checked;drawTab()};
   }
   /* ---------- STATISTICS ---------- */
   if(S.tab==='stats'){
@@ -447,20 +545,22 @@ function drawTab(){
     if(S.group==='range'&&S.stats.length){chart=`<div class="opts">${V.length>1?`<label class="f fld">Metric<select id="metric">${cols.map(c=>`<option ${c===S.metric?'selected':''}>${c}</option>`).join('')}</select></label>`:''}</div><div class="chart" id="ch"></div>`}
     T.innerHTML=`<div class="opts"><span class="sect" style="margin:0">Statistics · ${S.onlyRun?'only when engine running':'all readings'} · ${S.group==='range'?'whole range':S.group==='day'?'per day':'per month'}</span><span style="margin-left:auto">${csvBtn}</span></div>${chart}${S.stats.length?tableHTML(head,rows,3):'<div class="card">Pilih minimal satu statistik di filter 4.</div>'}`;
     if(chart){if(!cols.includes(S.metric))S.metric=cols[0];
-      if(V.length>1)groupedBar($('#ch'),S.params,V.map((v,i)=>({name:v,c:COLORS[i%6],vals:S.params.map(p=>agg[v+'|'+p]?agg[v+'|'+p][S.metric]:0)})),{unit:S.metric+' (rpm)',fmt:v=>fnum(v)});
-      else groupedBar($('#ch'),cols,S.params.map((p,i)=>({name:p,c:COLORS[i%6],vals:cols.map(c=>agg[V[0]+'|'+p]?agg[V[0]+'|'+p][c]:0)})),{unit:'rpm',fmt:v=>fnum(v)});
+      if(V.length>1)groupedBar($('#ch'),S.params,V.map((v,i)=>({name:v,c:COLORS[i%6],vals:S.params.map(p=>agg[v+'|'+p]?agg[v+'|'+p][S.metric]:0)})),{unit:S.metric+(new Set(S.params.map(q=>PARAMS[q].u)).size===1?' ('+PARAMS[S.params[0]].u+')':''),fmt:v=>fnum(v,1)});
+      else groupedBar($('#ch'),cols,S.params.map((p,i)=>({name:p,c:COLORS[i%6],vals:cols.map(c=>agg[V[0]+'|'+p]?agg[V[0]+'|'+p][c]:0)})),{unit:new Set(S.params.map(q=>PARAMS[q].u)).size===1?PARAMS[S.params[0]].u:'',fmt:v=>fnum(v,1)});
       const me=$('#metric');if(me)me.onchange=e=>{S.metric=e.target.value;drawTab()}}
     wireCsv(()=>head.join(',')+'\n'+rows.map(r=>r.join(',')).join('\n'));
   }
   /* ---------- TIME AT LEVEL ---------- */
   if(S.tab==='level'){
-    const keys=new Set(),acc=[];let tot=0;
-    seriesDefs().forEach(d=>{const[a,b]=slice(d.v,t0,t1),bins={};let t=0;for(let i=a;i<b;i++){const x=DATA[d.v][d.p][i];if(x>=PARAMS[d.p].run){const k=Math.floor(x/S.band)*S.band;bins[k]=(bins[k]||0)+STEP/3600e3;t+=STEP/3600e3;keys.add(k)}}acc.push({d,bins,t});tot=Math.max(tot,t)});
+    const BANDS={rpm:[5,10,20,50,100],'°C':[1,2,5,10],bar:[.1,.2,.5,1],A:[.1,.25,.5,1],V:[.05,.1,.2,.5],h:[1,10,100,1000],'mm/s':[.1,.2,.5,1],'m/s²':[.5,1,2,5],'µm':[5,10,20,50],state:[1],'':[.1,.5,1]};
+    const u0=PARAMS[S.params[0]].u,opts=BANDS[u0]||[.1,1,10];if(!opts.includes(S.band))S.band=opts[Math.min(1,opts.length-1)];
+    const keys=new Set(),acc=[],bw=S.band,rk=x=>Math.round(x*1e4)/1e4;let tot=0;
+    seriesDefs().forEach(d=>{const[a,b]=slice(d.v,t0,t1),bins={},dk=drvKey(d.v,d.p),dd=DATA[d.v][dk],thr=PARAMS[dk].run,x=DATA[d.v][d.p];let t=0;for(let i=a;i<b;i++){if(dd[i]>=thr){const k=rk(Math.floor(x[i]/bw+1e-9)*bw);bins[k]=(bins[k]||0)+STEP/3600e3;t+=STEP/3600e3;keys.add(k)}}acc.push({d,bins,t});tot=Math.max(tot,t)});
     const ks=[...keys].sort((x,y)=>x-y);
-    T.innerHTML=`<div class="opts"><label class="f fld">Band width (rpm)<select id="band">${[5,10,20,50,100].map(x=>`<option ${x===S.band?'selected':''}>${x}</option>`).join('')}</select></label></div><div class="chart" id="ch"></div>
-      <div class="note">Uses every 30 s reading while the engine is running (≥ ${PARAMS[S.params[0]].run} rpm). ${acc.map(a=>`${a.d.name}: ${fnum(a.t,1)} h`).join(' · ')}</div>`;
+    T.innerHTML=`<div class="opts"><label class="f fld">Band width (${u0||'unit'})<select id="band">${opts.map(x=>`<option ${x===S.band?'selected':''}>${x}</option>`).join('')}</select></label></div><div class="chart" id="ch"></div>
+      <div class="note">Dihitung dari setiap bacaan 30 s saat engine running (RPM penggerak ≥ batas idle). ${acc.map(a=>`${a.d.name}: ${fnum(a.t,1)} h`).join(' · ')}</div>`;
     if(!ks.length)$('#ch').innerHTML='<div class="note" style="padding:20px">Engine not running in this period.</div>';
-    else groupedBar($('#ch'),ks.map(k=>`${k}–${k+S.band}`),acc.map(a=>({name:a.d.name,c:a.d.c,vals:ks.map(k=>a.bins[k]||0),labels:ks.map(k=>a.t?Math.round((a.bins[k]||0)/a.t*100)+'%':'')})),{unit:'hours',fmt:v=>fnum(v,1)+' h'});
+    else groupedBar($('#ch'),ks.map(k=>`${k}–${rk(k+bw)}`),acc.map(a=>({name:a.d.name,c:a.d.c,vals:ks.map(k=>a.bins[k]||0),labels:ks.map(k=>a.t?Math.round((a.bins[k]||0)/a.t*100)+'%':'')})),{unit:'hours',fmt:v=>fnum(v,1)+' h'});
     $('#band').onchange=e=>{S.band=+e.target.value;drawTab()};
   }
   /* ---------- DATA ---------- */
@@ -498,9 +598,9 @@ function statRows(){
 function infoRows(){
   const r=[['RW-VHI Technical Dashboard — Sensor export'],['Exported at',fdt(Date.now())],['Vessels',vs().join(', ')],['Parameters',S.params.join(', ')],['Period (WITA)',periodLabel()],
    ['Resolution',KINDS[EXP.kind][0]],['Statistics filter',S.onlyRun?'Only when engine running':'All readings'],['Statistics group',S.group],[],
-   ['Parameter','Unit','Running threshold','Normal (N)','Limit (L)','Shutdown (Sd)','Source']];
-  S.params.forEach(p=>{const c=PARAMS[p];r.push([p,c.unit,c.run,c.n,c.warn,c.alarm,'RW-VHI Tugboat workbook v6 (ME Engine Speed); running threshold = assumption'])});
-  r.push([],['Zones: Good (≤ Limit) · Need Attention (Limit → Shutdown) · Critical (≥ Shutdown)']);return r}
+   ['Parameter','Description','Unit','Running (idle) threshold','Low shutdown','Low warn','High warn','High shutdown','Source']];
+  S.params.forEach(p=>{const c=PARAMS[p];r.push([p,c.desc,c.u,c.run,c.loS,c.loW,c.hiW,c.hiS,'Vessel_Health_Parameter_Explained (sheet TEGUH)'])});
+  r.push([],['Zones: Good · Need Attention (warn) · Critical (shutdown)']);return r}
 const toCsv=t=>'\ufeff'+[t.head,...t.rows].map(r=>r.map(c=>c==null?'':/[",\n]/.test(c)?'"'+String(c).replace(/"/g,'""')+'"':c).join(',')).join('\n');
 async function saveFile(name,blob){
   let dl=null;try{dl=window.claude&&window.claude.use?await window.claude.use('downloads'):null}catch(e){}
