@@ -181,6 +181,18 @@ select:focus,input:focus{outline:1px solid var(--blue);border-color:var(--blue)}
 .plist .vsub{padding:6px 12px 2px;font:600 9px var(--f-display);letter-spacing:.1em;color:var(--faint)}
 .vibd{margin-top:10px}.vibd summary{cursor:pointer;font:600 11px var(--f-display);color:var(--blue);margin-bottom:8px}.vibd .mg{margin-top:8px}
 .presets{max-height:none}
+
+.adm{background:var(--panel);border:1px solid var(--line);border-radius:6px;overflow:auto;max-height:68vh}
+.adm table{border-collapse:collapse;width:100%;font:12px var(--f-mono)}.adm th{position:sticky;top:0;background:#0d1729;color:var(--muted);font:600 10px var(--f-cond);letter-spacing:.08em;text-transform:uppercase;padding:8px 6px;border-bottom:1px solid var(--line);white-space:nowrap;text-align:right;z-index:2}
+.adm th:first-child,.adm th:nth-child(2){text-align:left}.adm td{padding:3px 4px;border-bottom:1px solid #16243b}.adm td.pn{white-space:nowrap;padding:5px 8px}.adm td.pn b{color:var(--blue)}.adm td.pn small{color:var(--muted);margin-left:6px;font-family:var(--f-display)}
+.adm tr.grp td{background:#0f1a2e;color:var(--txt);font:700 11px var(--f-cond);letter-spacing:.1em;padding:7px 8px}
+.adm input{width:74px;background:var(--bg);border:1px solid var(--line);color:var(--txt);font:12px var(--f-mono);padding:5px 6px;border-radius:3px;text-align:right}
+.adm input:focus{outline:1px solid var(--blue)}.adm input.chg{border-color:var(--warn);background:#2a230d}.adm input.bad{border-color:var(--bad);background:#2a1010}
+.adm input.run{border-color:#28d39966}.adm .tag{font:700 9px var(--f-mono);padding:2px 6px;border-radius:3px;margin-left:6px;letter-spacing:.05em}
+.adm .tag.t{background:#fbbf2422;color:var(--warn)}.adm .tag.v{background:#38bdf822;color:var(--blue)}
+.admbar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:12px 0}.admbar .sp{flex:1}.admbar .btn{background:var(--panel);border:1px solid var(--line);color:var(--txt);font:600 .78rem var(--f-display);padding:8px 14px;border-radius:4px;cursor:pointer}
+.admbar .btn.pri{background:#0b4a6e;border-color:var(--blue);color:#fff}.admbar .btn:disabled{opacity:.45;cursor:default}.admmsg{font:12px var(--f-mono);color:var(--muted)}
+.admwarn{border:1px solid #fbbf2455;background:#fbbf240d;color:#fbe3a0;border-radius:6px;padding:10px 14px;font-size:.82rem;margin:10px 0}
 </style>
 </head>
 <body>
@@ -296,17 +308,46 @@ function dayStart(s){const[y,m,d]=s.split('-').map(Number);return new Date(y,m-1
 function resample(v,p,a,b,ms){const d=DATA[v],out={x:[],y:[]};let cur=null,sum=0,c=0;
   for(let i=a;i<b;i++){const k=Math.floor(d.ts[i]/ms)*ms;if(cur!==null&&k!==cur){out.x.push(cur);out.y.push(sum/c);sum=0;c=0}cur=k;sum+=d[p][i];c++}
   if(c){out.x.push(cur);out.y.push(sum/c)}return out}
-function stats(v,p,a,b){const d=DATA[v][p],dk=drvKey(v,p),dd=DATA[v][dk],thr=PARAMS[dk].run,arr=[];let mx=-1,mi=-1;
+function stats(v,p,a,b){const d=DATA[v][p],dk=drvKey(v,p),dd=DATA[v][dk],thr=thrFor(v,dk).run,arr=[];let mx=-1,mi=-1;
   for(let i=a;i<b;i++){if(S.onlyRun&&!(dd[i]>=thr))continue;const x=d[i];arr.push(x);if(mx<0||x>d[mx])mx=i;if(mi<0||x<d[mi])mi=i}
   if(!arr.length)return null;const s=[...arr].sort((x,y)=>x-y),n=s.length;
-  return{min:s[0],max:s[n-1],mean:arr.reduce((x,y)=>x+y,0)/n,median:n%2?s[n>>1]:(s[n/2-1]+s[n/2])/2,hours:n*STEP/3600e3,imax:mx,imin:mi}}
-function status(val,p,on){const c=PARAMS[p],OFF=['OFF','s-off','var(--muted)'];
-  if(val==null)return OFF;if(c.code==='RPM'&&c.run!=null&&val<c.run)return OFF;if(c.needRun&&on===false)return OFF;
+  const cum=PARAMS[p].code==='RH';return{cum,min:s[0],max:s[n-1],mean:cum?arr[n-1]-arr[0]:arr.reduce((x,y)=>x+y,0)/n,median:n%2?s[n>>1]:(s[n/2-1]+s[n/2])/2,hours:n*STEP/3600e3,imax:mx,imin:mi}}
+function status(val,p,on,v){const m=PARAMS[p],c=thrFor(v||S.vessel,p),OFF=['OFF','s-off','var(--muted)'];
+  if(val==null)return OFF;if(m.code==='RPM'&&c.run!=null&&val<c.run)return OFF;if(c.needRun&&on===false)return OFF;
   if((c.loS!=null&&val<=c.loS)||(c.hiS!=null&&val>=c.hiS))return['CRITICAL','s-bad','var(--bad)'];
   if((c.loW!=null&&val<=c.loW)||(c.hiW!=null&&val>=c.hiW))return['NEED ATTENTION','s-warn','var(--warn)'];
   if(c.loS==null&&c.loW==null&&c.hiW==null&&c.hiS==null)return['—','s-off','var(--txt)'];
   return['GOOD','s-good','var(--good)']}
-const alertOf=p=>{const c=PARAMS[p];return c.hiW!=null?[c.hiW,'High warn']:c.loW!=null?[c.loW,'Low warn']:null};
+const alertOf=(p,v)=>{const c=thrFor(v||S.vessel,p);return c.hiW!=null?[c.hiW,'High warn']:c.loW!=null?[c.loW,'Low warn']:null};
+
+
+/* ───────────── Threshold store (Admin) ─────────────
+   Sumber awal: Vessel_Health_Parameter_Explained.xlsx (sheet per kapal). Kolom: Low End · Low Shutdown · Low Warn · Low Start · Normal Operating · High Start · High Warn · High Shutdown · High End.
+   Sheet HBI 02, MBP 3211, FOTB 03 belum berisi batas → disalin dari TEGUH sebagai TEMPLATE (ditandai) sampai diisi di Admin. Override disimpan di localStorage. */
+const XL={"thr":{"TEGUH":{"MEPORT_RPM":{"normal":633.75,"highWarn":1500,"highShut":1600},"MEPORT_WT":{"highStart":80,"highWarn":90,"highShut":95,"highEnd":100},"MEPORT_OP":{"lowEnd":0,"lowShut":1.5,"lowWarn":2,"lowStart":3},"MEPORT_RH":{"highWarn":12000,"highShut":17280},"MEPORT_BT":{"lowWarn":18,"lowStart":20.159999999999997,"normal":24,"highStart":28.799999999999997,"highWarn":30},"MEPORT_OVSSD":{"normal":0,"highEnd":1},"MEPORT_HWTSD":{"normal":0,"highEnd":1},"MEPORT_LOPSD":{"lowEnd":1,"normal":0},"MESTBD_RPM":{"normal":633.75,"highWarn":1500,"highShut":1600},"MESTBD_WT":{"highStart":80,"highWarn":90,"highShut":95,"highEnd":100},"MESTBD_OP":{"lowEnd":0,"lowShut":1.5,"lowWarn":2,"lowStart":3},"MESTBD_RH":{"highWarn":12000,"highShut":17280},"MESTBD_BT":{"lowWarn":18,"lowStart":20.159999999999997,"normal":24,"highStart":28.799999999999997,"highWarn":30},"MESTBD_OVSSD":{"normal":0,"highEnd":1},"MESTBD_HWTSD":{"normal":0,"highEnd":1},"MESTBD_LOPSD":{"lowEnd":1,"normal":0},"AEPORT_RPM":{"lowEnd":0,"lowShut":1440,"lowWarn":1470,"lowStart":1500,"normal":1500,"highStart":1500,"highWarn":1560,"highShut":1635.0000000000002,"highEnd":3000},"AEPORT_WT":{"highStart":80,"highWarn":90,"highShut":95,"highEnd":100},"AEPORT_OP":{"lowEnd":0,"lowShut":1.5,"lowWarn":2,"lowStart":3},"AEPORT_RH":{"highWarn":12000,"highShut":21600},"AEPORT_BT":{"lowWarn":9,"lowStart":10.079999999999998,"normal":12,"highStart":14.399999999999999,"highWarn":15},"AEPORT_OVSSD":{"normal":0,"highEnd":1},"AEPORT_HWTSD":{"normal":0,"highEnd":1},"AEPORT_LOPSD":{"lowEnd":1,"normal":0},"AESTBD_RPM":{"lowEnd":0,"lowShut":1440,"lowWarn":1470,"lowStart":1500,"normal":1500,"highStart":1500,"highWarn":1560,"highShut":1635.0000000000002,"highEnd":3000},"AESTBD_WT":{"highStart":80,"highWarn":90,"highShut":95,"highEnd":100},"AESTBD_OP":{"lowEnd":0,"lowShut":1.5,"lowWarn":2,"lowStart":3},"AESTBD_RH":{"highWarn":12000,"highShut":21600},"AESTBD_BT":{"lowWarn":9,"lowStart":10.079999999999998,"normal":12,"highStart":14.399999999999999,"highWarn":15},"AESTBD_OVSSD":{"normal":0,"highEnd":1},"AESTBD_HWTSD":{"normal":0,"highEnd":1},"AESTBD_LOPSD":{"lowEnd":1,"normal":0},"GBPORT_LOP":{"lowEnd":0,"lowShut":1,"lowWarn":1.5,"lowStart":2.5},"GBSTBD_LOP":{"lowEnd":0,"lowShut":1,"lowWarn":1.5,"lowStart":2.5},"TSPORT_RPM":{},"TSPORT_MBV":{"lowWarn":3.2},"TSPORT_TEMP":{"highStart":30,"highWarn":35,"highShut":40,"highEnd":60},"TSSTBD_RPM":{},"TSSTBD_MBV":{"lowWarn":3.2},"TSSTBD_TEMP":{"highStart":30,"highWarn":35,"highShut":40,"highEnd":60},"SG_IA":{"lowEnd":0,"lowShut":7.65,"lowWarn":8.075,"lowStart":8.5,"normal":8.5,"highStart":8.5,"highWarn":8.925,"highShut":9.350000000000001,"highEnd":17},"SG_IB":{"lowEnd":0,"lowShut":7.65,"lowWarn":8.075,"lowStart":8.5,"normal":8.5,"highStart":8.5,"highWarn":8.925,"highShut":9.350000000000001,"highEnd":17},"SG_IC":{"lowEnd":0,"lowShut":7.65,"lowWarn":8.075,"lowStart":8.5,"normal":8.5,"highStart":8.5,"highWarn":8.925,"highShut":9.350000000000001,"highEnd":17}},"TULUS":{"MEPORT_RPM":{"normal":633.75,"highWarn":1500,"highShut":1600},"MEPORT_WT":{"highStart":80,"highWarn":90,"highShut":95,"highEnd":100},"MEPORT_OP":{"lowEnd":0,"lowShut":1.5,"lowWarn":2,"lowStart":3},"MEPORT_RH":{"highWarn":12000,"highShut":17280},"MEPORT_BT":{"lowWarn":18,"lowStart":20.159999999999997,"normal":24,"highStart":28.799999999999997,"highWarn":30},"MEPORT_OVSSD":{"normal":0,"highEnd":1},"MEPORT_HWTSD":{"normal":0,"highEnd":1},"MEPORT_LOPSD":{"lowEnd":1,"normal":0},"MESTBD_RPM":{"normal":633.75,"highWarn":1500,"highShut":1600},"MESTBD_WT":{"highStart":80,"highWarn":90,"highShut":95,"highEnd":100},"MESTBD_OP":{"lowEnd":0,"lowShut":1.5,"lowWarn":2,"lowStart":3},"MESTBD_RH":{"highWarn":12000,"highShut":17280},"MESTBD_BT":{"lowWarn":18,"lowStart":20.159999999999997,"normal":24,"highStart":28.799999999999997,"highWarn":30},"MESTBD_OVSSD":{"normal":0,"highEnd":1},"MESTBD_HWTSD":{"normal":0,"highEnd":1},"MESTBD_LOPSD":{"lowEnd":1,"normal":0},"AEPORT_RPM":{"lowEnd":0,"lowShut":1440,"lowWarn":1470,"lowStart":1500,"normal":1500,"highStart":1500,"highWarn":1560,"highShut":1635.0000000000002,"highEnd":3000},"AEPORT_WT":{"highStart":80,"highWarn":90,"highShut":95,"highEnd":100},"AEPORT_OP":{"lowEnd":0,"lowShut":1.5,"lowWarn":2,"lowStart":3},"AEPORT_RH":{"highWarn":12000,"highShut":21600},"AEPORT_BT":{"lowWarn":9,"lowStart":10.079999999999998,"normal":12,"highStart":14.399999999999999,"highWarn":15},"AEPORT_OVSSD":{"normal":0,"highEnd":1},"AEPORT_HWTSD":{"normal":0,"highEnd":1},"AEPORT_LOPSD":{"lowEnd":1,"normal":0},"AESTBD_RPM":{"lowEnd":0,"lowShut":1440,"lowWarn":1470,"lowStart":1500,"normal":1500,"highStart":1500,"highWarn":1560,"highShut":1635.0000000000002,"highEnd":3000},"AESTBD_WT":{"highStart":80,"highWarn":90,"highShut":95,"highEnd":100},"AESTBD_OP":{"lowEnd":0,"lowShut":1.5,"lowWarn":2,"lowStart":3},"AESTBD_RH":{"highWarn":12000,"highShut":21600},"AESTBD_BT":{"lowWarn":9,"lowStart":10.079999999999998,"normal":12,"highStart":14.399999999999999,"highWarn":15},"AESTBD_OVSSD":{"normal":0,"highEnd":1},"AESTBD_HWTSD":{"normal":0,"highEnd":1},"AESTBD_LOPSD":{"lowEnd":1,"normal":0},"GBPORT_LOP":{"lowEnd":0,"lowShut":1,"lowWarn":1.5,"lowStart":2.5},"GBSTBD_LOP":{"lowEnd":0,"lowShut":1,"lowWarn":1.5,"lowStart":2.5},"TSPORT_RPM":{},"TSPORT_MBV":{"lowWarn":3.2},"TSPORT_TEMP":{"highStart":30,"highWarn":35,"highShut":40,"highEnd":60},"TSSTBD_RPM":{},"TSSTBD_MBV":{"lowWarn":3.2},"TSSTBD_TEMP":{"highStart":30,"highWarn":35,"highShut":40,"highEnd":60}},"FOTB 03":{"AEPORT_RPM":{},"AEPORT_WT":{},"AEPORT_OP":{},"AEPORT_RH":{},"AEPORT_BT":{},"AEPORT_OVSSD":{},"AEPORT_HWTSD":{},"AEPORT_LOPSD":{},"AESTBD_RPM":{},"AESTBD_WT":{},"AESTBD_OP":{},"AESTBD_RH":{},"AESTBD_BT":{},"AESTBD_OVSSD":{},"AESTBD_HWTSD":{},"AESTBD_LOPSD":{},"ECPPORT_RPM":{},"ECPPORT_WT":{},"ECPPORT_OP":{},"ECPPORT_RH":{},"ECPPORT_BT":{},"ECPPORT_OVSSD":{},"ECPPORT_HWTSD":{},"ECPPORT_LOPSD":{},"ECPSTBD_RPM":{},"ECPSTBD_WT":{},"ECPSTBD_OP":{},"ECPSTBD_RH":{},"ECPSTBD_BT":{},"ECPSTBD_OVSSD":{},"ECPSTBD_HWTSD":{},"ECPSTBD_LOPSD":{},"ECPPORT_TEMP":{},"ECPPORT_MBV":{},"ECPSTBD_TEMP":{},"ECPSTBD_MBV":{}},"HBI02":{"MEPORT_RPM":{},"MEPORT_WT":{},"MEPORT_OP":{},"MEPORT_RH":{},"MEPORT_BT":{},"MEPORT_OVSSD":{},"MEPORT_HWTSD":{},"MEPORT_LOPSD":{},"MESTBD_RPM":{},"MESTBD_WT":{},"MESTBD_OP":{},"MESTBD_RH":{},"MESTBD_BT":{},"MESTBD_OVSSD":{},"MESTBD_HWTSD":{},"MESTBD_LOPSD":{},"AEPORT_RPM":{},"AEPORT_WT":{},"AEPORT_OP":{},"AEPORT_RH":{},"AEPORT_BT":{},"AEPORT_OVSSD":{},"AEPORT_HWTSD":{},"AEPORT_LOPSD":{},"AESTBD_RPM":{},"AESTBD_WT":{},"AESTBD_OP":{},"AESTBD_RH":{},"AESTBD_BT":{},"AESTBD_OVSSD":{},"AESTBD_HWTSD":{},"AESTBD_LOPSD":{},"GBPORT_LOP":{},"GBSTBD_LOP":{},"TSPORT_RPM":{},"TSPORT_MBV":{},"TSPORT_TEMP":{},"TSSTBD_RPM":{},"TSSTBD_MBV":{},"TSSTBD_TEMP":{},"SG_IA":{},"SG_IB":{},"SG_IC":{}},"MBP3211":{"MEPORT_RPM":{},"MEPORT_WT":{},"MEPORT_OP":{},"MEPORT_RH":{},"MEPORT_BT":{},"MEPORT_OVSSD":{},"MEPORT_HWTSD":{},"MEPORT_LOPSD":{},"MESTBD_RPM":{},"MESTBD_WT":{},"MESTBD_OP":{},"MESTBD_RH":{},"MESTBD_BT":{},"MESTBD_OVSSD":{},"MESTBD_HWTSD":{},"MESTBD_LOPSD":{},"AEPORT_RPM":{},"AEPORT_WT":{},"AEPORT_OP":{},"AEPORT_RH":{},"AEPORT_BT":{},"AEPORT_OVSSD":{},"AEPORT_HWTSD":{},"AEPORT_LOPSD":{},"AESTBD_RPM":{},"AESTBD_WT":{},"AESTBD_OP":{},"AESTBD_RH":{},"AESTBD_BT":{},"AESTBD_OVSSD":{},"AESTBD_HWTSD":{},"AESTBD_LOPSD":{},"GBPORT_LOP":{},"GBSTBD_LOP":{},"TSPORT_RPM":{},"TSPORT_MBV":{},"TSPORT_TEMP":{},"TSSTBD_RPM":{},"TSSTBD_MBV":{},"TSSTBD_TEMP":{},"SG_IA":{},"SG_IB":{},"SG_IC":{}}},"eng":{"TEGUH":{"ME":"MITSUBISHI S12R-MPTK","AE":"PERKINS 6TG2AM","GB PORT":"TWINDISC MG5506","GB STBD":"TWINDISC MG5506"},"TULUS":{"ME":"MITSUBISHI S12R-MPTK","AE":"PERKINS 6TG2AM","GB PORT":"TWINDISC MG5506","GB STBD":"TWINDISC MG5506"},"FOTB 03":{"AE":"CUMMINS 6CT8.3-GM115","ECP":"WEICHAI WP6C165-18"},"HBI02":{"ME":"CUMMINS KTA38-M2","AE":"CUMMINS 6BT5.9-GM83"},"MBP3211":{"ME":"CUMMINS KTA50-M2","AE":"CUMMINS QSB7-DM"}}};
+const TH_F=[['lowEnd','Low End'],['lowShut','Low Shutdown'],['lowWarn','Low Warn'],['lowStart','Low Start'],['normal','Normal Operating'],['highStart','High Start'],['highWarn','High Warn'],['highShut','High Shutdown'],['highEnd','High End']];
+const RUN_DEF={ME:null,AE:850,ECP:500,TS:50};
+const isRow=k=>!(PARAMS[k]&&PARAMS[k].vib);
+const kinfo=k=>{const m=PARAMS[k];if(m)return{eq:m.eq,pos:m.pos,code:m.code,desc:m.desc,u:m.u};
+  const x=k.match(/^(ME|AE|ECP|GB|TS)(PORT|STBD)_(.+)$/);const D={BT:['Battery Voltage','V'],OVSSD:['Over Speed Shutdown flag','bit'],HWTSD:['High Water Temp Shutdown flag','bit'],LOPSD:['Low Oil Pressure Shutdown flag','bit']};
+  return{eq:x[1],pos:x[2],code:x[3],desc:(D[x[3]]||[x[3]])[0],u:(D[x[3]]||['',''])[1],extra:true}};
+const clone=o=>JSON.parse(JSON.stringify(o));
+const rnd=o=>{Object.keys(o).forEach(k=>{if(typeof o[k]==='number')o[k]=Math.round(o[k]*1e4)/1e4});return o};
+const TH0={},TPL={};
+(function(){const T=XL.thr,ref=T['TEGUH'];
+  Object.keys(VESSELS).forEach(v=>{const d={},tpl=new Set(),src=T[v]||{};
+    const keys=new Set([...Object.keys(src),...Object.keys(PARAMS).filter(k=>AVK[VESSELS[v].type].includes(k)&&isRow(k))]);
+    keys.forEach(k=>{let t=src[k]&&Object.keys(src[k]).length?rnd(clone(src[k])):null;
+      if(!t){const i=kinfo(k);let alt=k;
+        if(i.eq==='ECP'&&!/^(RPM|TEMP|MBV)$/.test(i.code))alt='AE'+i.pos+'_'+i.code;else if(i.eq==='ECP'&&/^(TEMP|MBV)$/.test(i.code))alt='TS'+i.pos+'_'+i.code;
+        if(ref[alt]&&Object.keys(ref[alt]).length&&!(i.eq==='ECP'&&i.code==='RPM')){t=rnd(clone(ref[alt]));tpl.add(k)}else t={}}
+      const i=kinfo(k);if(i.code==='RPM'){t.run=i.eq==='ME'?(t.normal!=null?t.normal:650):RUN_DEF[i.eq]!=null?RUN_DEF[i.eq]:null;if(t.run==null)delete t.run}
+      d[k]=t});
+    TH0[v]=d;TPL[v]=tpl})})();
+let TH=clone(TH0);const TH_KEY='td_thr_v1';
+try{const o=JSON.parse(localStorage.getItem(TH_KEY)||'null');if(o)Object.keys(o).forEach(v=>{if(TH[v])Object.assign(TH[v],o[v])})}catch(e){}
+function persistTH(){try{const o={};Object.keys(TH).forEach(v=>{if(JSON.stringify(TH[v])!==JSON.stringify(TH0[v]))o[v]=TH[v]});localStorage.setItem(TH_KEY,JSON.stringify(o));return true}catch(e){return false}}
+function thrFor(v,p){const m=PARAMS[p]||{},t=(TH[v]&&TH[v][p])||{};return{run:t.run,loS:t.lowShut,loW:t.lowWarn,hiW:t.highWarn,hiS:t.highShut,needRun:m.needRun}}
 
 /* ───────────── SVG charts ───────────── */
 function niceTicks(lo,hi,n=5,fs){if(lo===hi){lo-=1;hi+=1}const raw=(hi-lo)/n,mag=Math.pow(10,Math.floor(Math.log10(raw))),f=raw/mag,
@@ -357,7 +398,8 @@ const ICON=p=>`<svg viewBox="0 0 24 24" width="18" height="18" fill="none" strok
 const NAV=[['health','Vessel Health Monitoring',ICON('<path d="M4 18l3-8 4 4 3-6 3 4 3-2v8H4z"/><path d="M2 20h20"/>')],
   ['sensor','Sensor',ICON('<path d="M3 12h4l2.5-6 4 12 2.5-6H21"/>')],
   ['maint','Maintenance Schedule',ICON('<path d="M7 3v4M17 3v4M3 9h18M5 5h14v16H5z"/><path d="M9 13h2v2H9z"/><path d="M13 13h2v2h-2z"/>')],
-  ['class','Class Certificate',ICON('<path d="M12 2l7 4v6c0 4-3 7-7 8-4-1-7-4-7-8V6z"/><path d="M9 12l2 2 4-4"/>')]];
+  ['class','Class Certificate',ICON('<path d="M12 2l7 4v6c0 4-3 7-7 8-4-1-7-4-7-8V6z"/><path d="M9 12l2 2 4-4"/>')],
+  ['admin','Admin · Thresholds',ICON('<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M19 5l-2 2M7 17l-2 2"/>')]];
 function availKeys(){const sets=vs().map(v=>vkeys(v));return sets[0].filter(k=>sets.every(x=>x.includes(k)))}
 function fixParams(){const A=availKeys();let ps=S.params.filter(p=>A.includes(p));
   if(!ps.length){ps=A.filter(k=>PARAMS[k].code==='RPM'&&PARAMS[k].eq==='ME');if(!ps.length)ps=A.filter(k=>PARAMS[k].code==='RPM').slice(0,2);if(!ps.length)ps=A.slice(0,1)}
@@ -375,7 +417,7 @@ function renderNav(){
   const open=S.page==='health'||S.page==='sensor';
   $('#nav').innerHTML=`<button class="${S.page==='health'?'on':''}" data-k="health" title="Vessel Health Monitoring"><span class="ic">${ic.health}</span><span class="lb">Vessel Health Monitori...</span><span class="chev">${open?'⌃':'⌄'}</span></button>
    ${open?`<div class="sub1"><button class="${S.page==='sensor'?'on':''}" data-k="sensor" title="Sensor"><span class="ic">${ic.sensor}</span><span class="lb">Sensor</span></button></div>`:''}
-   ${['maint','class'].map(k=>`<button class="${S.page===k?'on':''}" data-k="${k}" title="${NAV.find(n=>n[0]===k)[1]}"><span class="ic">${ic[k]}</span><span class="lb">${NAV.find(n=>n[0]===k)[1]}</span></button>`).join('')}`;
+   ${['maint','class','admin'].map(k=>`<button class="${S.page===k?'on':''}" data-k="${k}" title="${NAV.find(n=>n[0]===k)[1]}"><span class="ic">${ic[k]}</span><span class="lb">${NAV.find(n=>n[0]===k)[1]}</span></button>`).join('')}`;
   document.querySelectorAll('#nav button').forEach(b=>b.onclick=()=>{S.page=b.dataset.k;renderNav();render()});
   $('#burger').onclick=()=>$('#aside').classList.toggle('col')}
 const BULAN=['Januari','Februari','Maret','April','Mei','Juni','Juli','Agustus','September','Oktober','November','Desember'];
@@ -429,6 +471,7 @@ function wireTags(){document.querySelectorAll('[data-rm]').forEach(b=>b.onclick=
 function render(){
   const P=$('#page');
   if(S.page==='health'){P.innerHTML=healthHTML();return wireHealth()}
+  if(S.page==='admin'){P.innerHTML=adminHTML();return wireAdmin()}
   if(S.page!=='sensor')return P.innerHTML=`<h2>${NAV.find(n=>n[0]===S.page)[1]}</h2><p class="sub">Coming soon.</p>`;
   const V=Object.keys(VESSELS);fixParams();
   P.innerHTML=`<h2>Sensor Monitoring</h2>
@@ -493,8 +536,8 @@ function drawTab(){
     const lt=lastTs();
     T.innerHTML=V.map(v=>{
       const d=DATA[v],up=fdt(lt),keys=vkeys(v);
-      const driverOn=p=>{const dk=drvKey(v,p);return d[dk].at(-1)>=PARAMS[dk].run};
-      const tile=p=>{const m=PARAMS[p],val=d[p].at(-1),[l,c,col]=status(val,p,driverOn(p));
+      const driverOn=p=>{const dk=drvKey(v,p);return d[dk].at(-1)>=thrFor(v,dk).run};
+      const tile=p=>{const m=PARAMS[p],val=d[p].at(-1),[l,c,col]=status(val,p,driverOn(p),v);
         return `<div class="m" title="${p}"><span class="mk">${m.code}</span><span class="ml">${m.desc}</span><span class="mv"><b style="${c==='s-off'||l==='—'?'':'color:'+col}">${fnum(val,m.dec)}</b><small>${m.u}</small></span></div>`};
       const card=(eq,pos)=>{const ks=keys.filter(k=>PARAMS[k].eq===eq&&PARAMS[k].pos===pos),core=ks.filter(k=>!PARAMS[k].vib),vib=ks.filter(k=>PARAMS[k].vib),on=driverOn(ks[0]),
           code=eq==='SG'?'SG':eq+'_'+pos,name=EQN[eq]+(pos!=='-'?' · '+pos:'');
@@ -514,10 +557,10 @@ function drawTab(){
     panels().forEach((pn,k)=>{const wrap=document.createElement('div');wrap.className='cpanel';wrap.innerHTML='<div class="chead"></div><div class="chart"></div>';$('#charts').appendChild(wrap);const box=wrap.querySelector('.chart'),chead=wrap.querySelector('.chead'),chipsHTML=[];
       const ser=pn.defs.map(d=>{const[a,b]=slice(d.v,t0,t1),xy=full?{x:DATA[d.v].ts.slice(a,b),y:DATA[d.v][d.p].slice(a,b)}:resample(d.v,d.p,a,b,ms);
         const st=stats(d.v,d.p,a,b),s={name:d.name,c:d.c,...xy,hl:[],pts:[]};
-        chipsHTML.push(`<span class="sg">${pn.defs.length>1?`<i style="background:${d.c}"></i><em>${d.name}</em>`:''}${st?ALL.filter(k=>S.stats.includes(k)).map(k=>`<span class="sc">${k} <b>${fnum(st[k],1)}</b></span>`).join(''):'<span class="sc">no running data</span>'}</span>`);
+        chipsHTML.push(`<span class="sg">${pn.defs.length>1?`<i style="background:${d.c}"></i><em>${d.name}</em>`:''}${st?ALL.filter(k=>S.stats.includes(k)).map(k=>`<span class="sc" ${st.cum&&k==='mean'?'title="Running Hours bersifat kumulatif: nilai = penambahan jam selama periode"':''}>${st.cum&&k==='mean'?'Δ cumulative':k} <b>${st.cum&&k==='mean'?'+':''}${fnum(st[k],1)}</b></span>`).join(''):'<span class="sc">no running data</span>'}</span>`);
         if(st){const tag=pn.defs.length>1?d.name+' ':'';
           if(S.show.minl)s.hl.push({y:st.min,dash:'3 3',label:`${tag}min ${fnum(st.min)}`});
-          if(S.show.mean)s.hl.push({y:st.mean,dash:'6 4',label:`${tag}mean ${fnum(st.mean)}`});
+          if(S.show.mean&&!st.cum)s.hl.push({y:st.mean,dash:'6 4',label:`${tag}mean ${fnum(st.mean)}`});
           if(S.show.median)s.hl.push({y:st.median,dash:'2 4',label:`${tag}median ${fnum(st.median)}`});
           if(S.show.max)s.pts.push({x:DATA[d.v].ts[st.imax],y:st.max,label:`max ${fnum(st.max)}`});
           if(S.show.min)s.pts.push({x:DATA[d.v].ts[st.imin],y:st.min,label:`min ${fnum(st.min)}`,below:true})}
@@ -525,8 +568,8 @@ function drawTab(){
       chead.innerHTML=`<div class="ct"><b>${pn.title}</b><span>${pn.defs.length===1||new Set(pn.defs.map(d=>d.p)).size===1?PARAMS[pn.defs[0].p].desc+' · '+PARAMS[pn.defs[0].p].u:[...new Set(pn.defs.map(d=>PARAMS[d.p].u))].length>1?'satuan berbeda':PARAMS[pn.defs[0].p].u}${S.onlyRun?' · running only':''}</span></div><div class="cs">${chipsHTML.join('')}</div>`;
       const tb=document.createElement('div');tb.className='ctools';tb.innerHTML='<button title="Reset">⟲</button><button title="Download SVG">⤓</button>';wrap.appendChild(tb);
       tb.children[0].onclick=()=>drawTab();tb.children[1].onclick=()=>{const sv=box.querySelector('svg');if(!sv)return;const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([new XMLSerializer().serializeToString(sv)],{type:'image/svg+xml'}));a.download=(pn.title||'chart')+'.svg';a.click()};
-      const p0=pn.defs[0].p;
-      lineChart(box,ser,{step:pn.defs.every(d=>PARAMS[d.p].u==='rpm')?200:0,xmin:t0,xmax:t1,xfmt:t=>days<=2?hm(t):ymd(t).slice(5),limits:S.lim&&alertOf(p0)?[{y:alertOf(p0)[0],c:'#f43e3e',label:'Alert '+PARAMS[p0].code+': '+alertOf(p0)[0]}]:[]})});
+      const p0=pn.defs[0].p,V0=pn.defs[0].v;
+      lineChart(box,ser,{step:pn.defs.every(d=>PARAMS[d.p].u==='rpm')?200:0,xmin:t0,xmax:t1,xfmt:t=>days<=2?hm(t):ymd(t).slice(5),limits:S.lim&&alertOf(p0,V0)?[{y:alertOf(p0,V0)[0],c:'#f43e3e',label:'Alert '+PARAMS[p0].code+': '+alertOf(p0,V0)[0]}]:[]})});
     [['smax','max'],['smin','min'],['sminl','minl'],['smed','median'],['smean','mean']].forEach(([id,k])=>$('#'+id).onchange=e=>{S.show[k]=e.target.checked;drawTab()});
     const vc=$('#vis');if(vc){vc.onclick=e=>{const x=e.target.dataset.v;if(x){S.vis=toggleIn(vis,x);drawTab()}};$('#visall').onclick=()=>{S.vis=null;drawTab()}}
     $('#full').onchange=e=>{S.full=e.target.checked;drawTab()};const ly=$('#lay');if(ly)ly.onclick=e=>{const o=e.target.dataset.o;if(o!=null){S.one=o==='1';drawTab()}};$('#lim').onchange=e=>{S.lim=e.target.checked;drawTab()};
@@ -555,7 +598,7 @@ function drawTab(){
     const BANDS={rpm:[5,10,20,50,100],'°C':[1,2,5,10],bar:[.1,.2,.5,1],A:[.1,.25,.5,1],V:[.05,.1,.2,.5],h:[1,10,100,1000],'mm/s':[.1,.2,.5,1],'m/s²':[.5,1,2,5],'µm':[5,10,20,50],state:[1],'':[.1,.5,1]};
     const u0=PARAMS[S.params[0]].u,opts=BANDS[u0]||[.1,1,10];if(!opts.includes(S.band))S.band=opts[Math.min(1,opts.length-1)];
     const keys=new Set(),acc=[],bw=S.band,rk=x=>Math.round(x*1e4)/1e4;let tot=0;
-    seriesDefs().forEach(d=>{const[a,b]=slice(d.v,t0,t1),bins={},dk=drvKey(d.v,d.p),dd=DATA[d.v][dk],thr=PARAMS[dk].run,x=DATA[d.v][d.p];let t=0;for(let i=a;i<b;i++){if(dd[i]>=thr){const k=rk(Math.floor(x[i]/bw+1e-9)*bw);bins[k]=(bins[k]||0)+STEP/3600e3;t+=STEP/3600e3;keys.add(k)}}acc.push({d,bins,t});tot=Math.max(tot,t)});
+    seriesDefs().forEach(d=>{const[a,b]=slice(d.v,t0,t1),bins={},dk=drvKey(d.v,d.p),dd=DATA[d.v][dk],thr=thrFor(d.v,dk).run,x=DATA[d.v][d.p];let t=0;for(let i=a;i<b;i++){if(dd[i]>=thr){const k=rk(Math.floor(x[i]/bw+1e-9)*bw);bins[k]=(bins[k]||0)+STEP/3600e3;t+=STEP/3600e3;keys.add(k)}}acc.push({d,bins,t});tot=Math.max(tot,t)});
     const ks=[...keys].sort((x,y)=>x-y);
     T.innerHTML=`<div class="opts"><label class="f fld">Band width (${u0||'unit'})<select id="band">${opts.map(x=>`<option ${x===S.band?'selected':''}>${x}</option>`).join('')}</select></label></div><div class="chart" id="ch"></div>
       <div class="note">Dihitung dari setiap bacaan 30 s saat engine running (RPM penggerak ≥ batas idle). ${acc.map(a=>`${a.d.name}: ${fnum(a.t,1)} h`).join(' · ')}</div>`;
@@ -599,7 +642,7 @@ function infoRows(){
   const r=[['RW-VHI Technical Dashboard — Sensor export'],['Exported at',fdt(Date.now())],['Vessels',vs().join(', ')],['Parameters',S.params.join(', ')],['Period (WITA)',periodLabel()],
    ['Resolution',KINDS[EXP.kind][0]],['Statistics filter',S.onlyRun?'Only when engine running':'All readings'],['Statistics group',S.group],[],
    ['Parameter','Description','Unit','Running (idle) threshold','Low shutdown','Low warn','High warn','High shutdown','Source']];
-  S.params.forEach(p=>{const c=PARAMS[p];r.push([p,c.desc,c.u,c.run,c.loS,c.loW,c.hiW,c.hiS,'Vessel_Health_Parameter_Explained (sheet TEGUH)'])});
+  vs().forEach(v=>S.params.forEach(p=>{const c=PARAMS[p],t=thrFor(v,p);r.push([(vs().length>1?v+' ':'')+p,c.desc,c.u,t.run,t.loS,t.loW,t.hiW,t.hiS,'Admin · Threshold Settings ('+v+(TPL[v]&&TPL[v].has(p)?', template TEGUH':'')+')'])}));
   r.push([],['Zones: Good · Need Attention (warn) · Critical (shutdown)']);return r}
 const toCsv=t=>'\ufeff'+[t.head,...t.rows].map(r=>r.map(c=>c==null?'':/[",\n]/.test(c)?'"'+String(c).replace(/"/g,'""')+'"':c).join(',')).join('\n');
 async function saveFile(name,blob){
@@ -738,6 +781,59 @@ function wireHealth(){
   $('#vlive').onclick=()=>{const d=DATA.MBP3211;VHI.X[0]=Math.round(d.MEPORT_RPM.at(-1));VHI.X[3]=Math.round(d.MESTBD_RPM.at(-1));VHI.scn='custom';render()};
   document.querySelectorAll('.xin').forEach(i=>i.onchange=e=>{const v=parseFloat(e.target.value);VHI.X[+e.target.dataset.i]=isNaN(v)?0:v;VHI.scn='custom';render()});
 }
+
+
+/* ───────────── Admin · Threshold Settings ───────────── */
+const AD={v:'TEGUH',draft:null,dirty:false,msg:''};
+const PORD=['RPM','WT','OP','RH','LOP','TEMP','MBV','IA','IB','IC','BT','OVSSD','HWTSD','LOPSD','LOWBAT'];
+function adRows(v){const ks=Object.keys(TH[v]).filter(k=>k in AD.draft&&PARAMS[k]?isRow(k):true);
+  const ei=k=>EQORDER.indexOf(kinfo(k).eq);
+  return ks.sort((a,b)=>{const A=kinfo(a),B=kinfo(b);return ei(a)-ei(b)||(A.pos==='STBD')-(B.pos==='STBD')||PORD.indexOf(A.code)-PORD.indexOf(B.code)})}
+function adCheck(t,k){if(k&&kinfo(k).u==='bit')return true;const seq=TH_F.map(f=>t[f[0]]).filter(x=>x!=null&&!isNaN(x));for(let i=1;i<seq.length;i++)if(seq[i]<seq[i-1])return false;return true}
+function adminHTML(){
+  if(!AD.draft||AD.dv!==AD.v){AD.draft=clone(TH[AD.v]);AD.dv=AD.v;AD.dirty=false}
+  const v=AD.v,rows=adRows(v),tplAll=TPL[v].size>0&&!Object.values(XL.thr[v]||{}).some(x=>Object.keys(x).length);
+  let last='',body='';
+  rows.forEach(k=>{const i=kinfo(k),g=EQN[i.eq]+(i.pos&&i.pos!=='-'?' · '+i.pos:'');
+    if(g!==last){body+=`<tr class="grp"><td colspan="12">${g.toUpperCase()}<span style="color:var(--muted);font-weight:400;letter-spacing:0"> ${VESSELS[v][i.eq.toLowerCase()]||''}</span></td></tr>`;last=g}
+    const t=AD.draft[k],t0=TH0[v][k]||{},ok=adCheck(t,k);
+    const inp=(f,cls)=>`<td><input type="number" step="any" data-k="${k}" data-f="${f}" class="${cls||''} ${t[f]!==t0[f]?'chg':''} ${ok?'':'bad'}" value="${t[f]==null?'':t[f]}"></td>`;
+    body+=`<tr><td class="pn"><b>${i.code}</b><small>${i.desc}${TPL[v].has(k)?'':''}</small>${TPL[v].has(k)?'<span class="tag t">TEMPLATE</span>':''}${i.extra?'<span class="tag v">VHS</span>':''}</td><td style="color:var(--muted)">${i.u||''}</td>
+      ${i.code==='RPM'&&i.eq!=='GB'?inp('run','run'):'<td></td>'}${TH_F.map(f=>inp(f[0])).join('')}</tr>`});
+  return `<h2>Admin · Threshold Settings</h2>
+  <p class="sub" style="margin:4px 0 10px;color:var(--muted)">Batas Low/High, Warn dan Shutdown per kapal dan per parameter. Sumber awal: <b>Vessel_Health_Parameter_Explained.xlsx</b>. Perubahan yang disimpan langsung dipakai di Sensor Monitoring (status tile, garis alert, batas running).</p>
+  <div class="card" style="padding:14px 16px"><div style="display:flex;gap:18px;align-items:end;flex-wrap:wrap">
+    <label class="f fld">Vessel<select id="admv">${Object.keys(VESSELS).map(x=>`<option ${x===v?'selected':''}>${x}</option>`).join('')}</select></label>
+    <div style="font:12px var(--f-mono);color:var(--muted)">Tipe ${VESSELS[v].type} · ME ${VESSELS[v].me||'—'} · AE ${VESSELS[v].ae||'—'}${VESSELS[v].ecp?' · ECP '+VESSELS[v].ecp:''}</div>
+    <label class="f fld">Salin dari<select id="admcp"><option value="">Pilih kapal…</option>${Object.keys(VESSELS).filter(x=>x!==v).map(x=>`<option>${x}</option>`).join('')}</select></label>
+  </div></div>
+  ${tplAll?`<div class="admwarn">Sheet <b>${v}</b> di Excel belum berisi batas. Nilai di bawah <b>disalin dari TEGUH sebagai TEMPLATE</b> (belum diverifikasi ke manual mesin ${VESSELS[v].me||''}). Ubah di sini lalu Save.</div>`:TPL[v].size?`<div class="admwarn">${TPL[v].size} parameter belum ada di sheet ${v}; dilengkapi dari TEGUH (ditandai <b>TEMPLATE</b>).</div>`:''}
+  <div class="admbar"><button class="btn pri" id="admsave" ${AD.dirty?'':'disabled'}>Save changes</button><button class="btn" id="admdis" ${AD.dirty?'':'disabled'}>Discard</button><button class="btn" id="admreset">Reset ke Excel</button><span class="sp"></span>
+   <button class="btn" id="admxl">Export Excel</button><button class="btn" id="admjs">Export JSON</button><button class="btn" id="admim">Import JSON</button><input type="file" id="admfile" accept=".json" style="display:none"></div>
+  <div class="admmsg" id="admmsg">${AD.dirty?'Ada perubahan yang belum disimpan.':AD.msg||'Sel kuning = diubah dari nilai Excel. Sel merah = urutan batas tidak naik.'}</div>
+  <div class="adm" style="margin-top:8px"><table><tr><th>Parameter</th><th>Unit</th><th title="RPM ≥ nilai ini = mesin dianggap running">Running ≥</th>${TH_F.map(f=>`<th>${f[1]}</th>`).join('')}</tr>${body}</table></div>
+  <div class="note" style="margin-top:10px">Zona: nilai ≤ Low Shutdown atau ≥ High Shutdown = <b style="color:var(--bad)">Critical</b>; ≤ Low Warn atau ≥ High Warn = <b style="color:var(--warn)">Need Attention</b>; selain itu Good. Kolom lain (Low End/Start, Normal, High Start/End) disimpan untuk perhitungan VHS. Gearbox Oil Temperature tidak masuk Fase 1. Parameter getaran (TS dan ECP) belum punya batas di Excel. Baris <b>VHS</b> (BT, flag shutdown) belum tampil di Sensor Monitoring.</div>`}
+function adSave(){TH[AD.v]=clone(AD.draft);const ok=persistTH();AD.dirty=false;AD.msg=ok?'✓ Tersimpan di browser ini ('+new Date().toLocaleTimeString('id-ID')+'). Terpakai di Sensor Monitoring.':'Diterapkan, tetapi penyimpanan browser tidak tersedia (hilang saat halaman ditutup).';render()}
+function adXlRows(){const H=['No','Vessel','Equipment','Parameter','Satuan','Running ≥',...TH_F.map(f=>f[1]),'Sumber'];let n=0;const R=[];
+  Object.keys(TH).forEach(v=>adRowsOf(v).forEach(k=>{const i=kinfo(k),t=TH[v][k];R.push([++n,v,(EQN[i.eq]||i.eq)+(i.pos!=='-'?' '+i.pos:''),i.code,i.u,t.run==null?'':t.run,...TH_F.map(f=>t[f[0]]==null?'':t[f[0]]),TPL[v].has(k)?'Template TEGUH':JSON.stringify(t)===JSON.stringify(TH0[v][k])?'Excel':'Admin'])}));return{H,R}}
+function adRowsOf(v){const sv=AD.draft,sd=AD.dv;const keys=Object.keys(TH[v]);const ei=k=>EQORDER.indexOf(kinfo(k).eq);return keys.sort((a,b)=>{const A=kinfo(a),B=kinfo(b);return ei(a)-ei(b)||(A.pos==='STBD')-(B.pos==='STBD')||PORD.indexOf(A.code)-PORD.indexOf(B.code)})}
+function wireAdmin(){
+  $('#admv').onchange=e=>{if(AD.dirty&&!confirm('Perubahan belum disimpan akan dibuang. Lanjut?')){e.target.value=AD.v;return}AD.v=e.target.value;AD.draft=null;render()};
+  $('#admcp').onchange=e=>{const f=e.target.value;if(!f)return;if(!confirm('Salin semua batas dari '+f+' ke '+AD.v+'? (belum disimpan)'))return e.target.value='';
+    Object.keys(AD.draft).forEach(k=>{if(TH[f][k]){const keep=AD.draft[k].run;AD.draft[k]=clone(TH[f][k]);if(keep!=null&&AD.draft[k].run==null)AD.draft[k].run=keep}});AD.dirty=true;render()};
+  document.querySelectorAll('.adm input').forEach(i=>i.oninput=()=>{const t=AD.draft[i.dataset.k],val=i.value===''?null:parseFloat(i.value);if(val==null||isNaN(val))delete t[i.dataset.f];else t[i.dataset.f]=val;
+    const t0=TH0[AD.v][i.dataset.k]||{};i.classList.toggle('chg',t[i.dataset.f]!==t0[i.dataset.f]);const ok=adCheck(t,i.dataset.k);i.closest('tr').querySelectorAll('input').forEach(x=>x.classList.toggle('bad',!ok));
+    AD.dirty=true;$('#admsave').disabled=false;$('#admdis').disabled=false;$('#admmsg').textContent='Ada perubahan yang belum disimpan.'});
+  $('#admsave').onclick=adSave;
+  $('#admdis').onclick=()=>{AD.draft=null;AD.dirty=false;render()};
+  $('#admreset').onclick=()=>{if(!confirm('Kembalikan semua batas '+AD.v+' ke nilai Excel/template?'))return;TH[AD.v]=clone(TH0[AD.v]);persistTH();AD.draft=null;AD.dirty=false;AD.msg='Dikembalikan ke nilai Excel.';render()};
+  $('#admjs').onclick=async()=>{const r=await saveFile('thresholds_'+new Date().toISOString().slice(0,10)+'.json',new Blob([JSON.stringify(TH,null,1)],{type:'application/json'}));$('#admmsg').textContent=r==='saved'?'✓ JSON diexport.':'Dibatalkan.'};
+  $('#admim').onclick=()=>$('#admfile').click();
+  $('#admfile').onchange=async e=>{const f=e.target.files[0];if(!f)return;try{const o=JSON.parse(await f.text());Object.keys(o).forEach(v=>{if(TH[v])Object.keys(o[v]).forEach(k=>{if(TH[v][k])TH[v][k]=o[v][k]})});persistTH();AD.draft=null;AD.msg='✓ JSON diimport dan disimpan.';render()}catch(er){$('#admmsg').textContent='Gagal import: '+er.message}};
+  $('#admxl').onclick=async()=>{const{H,R}=adXlRows();let blob,name;
+    if(typeof XLSX!=='undefined'){const wb=XLSX.utils.book_new(),ws=XLSX.utils.aoa_to_sheet([H,...R]);ws['!cols']=H.map((h,i)=>({wch:i===2?22:i===3?12:13}));XLSX.utils.book_append_sheet(wb,ws,'Thresholds');blob=new Blob([XLSX.write(wb,{bookType:'xlsx',type:'array'})],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'});name='thresholds_all_vessels.xlsx'}
+    else{blob=new Blob([toCsv({head:H,rows:R})],{type:'text/csv'});name='thresholds_all_vessels.csv'}
+    const r=await saveFile(name,blob);$('#admmsg').textContent=r==='saved'?'✓ '+name:'Dibatalkan.'}}
 
 renderNav();render();
 addEventListener('resize',()=>{if(S.page==='sensor')drawTab()});
