@@ -167,6 +167,7 @@ select:focus,input:focus{outline:1px solid var(--blue);border-color:var(--blue)}
 
 
 .eg{display:grid}.eqh{display:flex;align-items:center;gap:10px}
+.mve{width:78px;background:var(--bg);border:1px solid var(--warn);border-radius:4px;color:var(--txt);font:700 17px var(--f-display);padding:2px 5px;margin-right:4px}.demobar{border:1px dashed var(--warn);background:#fbbf2410;color:var(--warn);border-radius:6px;padding:8px 12px;margin-bottom:10px;font:11px var(--f-mono);display:flex;gap:10px;align-items:center;flex-wrap:wrap}.demobar span{flex:1}
 .mg{display:grid;grid-template-columns:repeat(4,minmax(0,1fr))}.m{display:flex;flex-direction:column}.mv{display:block}.mv b{margin-right:4px}
 .chead{display:flex;align-items:center;gap:12px;flex-wrap:wrap}.ct{display:flex;align-items:baseline}.cs{margin-left:auto;display:flex;gap:8px;flex-wrap:wrap}.sg{display:flex;gap:6px;align-items:center}.sg i{width:10px;height:3px;border-radius:2px;display:inline-block}
 @media(max-width:1100px){.eg{grid-template-columns:1fr!important}.mg{grid-template-columns:repeat(2,minmax(0,1fr))}}
@@ -423,7 +424,7 @@ function renderNav(){
 const BULAN=['Januari','Februari','Maret','April','Mei','Juni','Juli','Agustus','September','Oktober','November','Desember'];
 function tick(){const d=new Date();$('#clock').textContent=`${pad(d.getDate())} ${BULAN[d.getMonth()]} ${d.getFullYear()} · ${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`}
 setInterval(tick,1000);tick();
-setInterval(()=>{if(S.page==='sensor'&&S.pmode==='latest'&&S.auto)drawTab()},30000);
+setInterval(()=>{if(S.page==='sensor'&&S.pmode==='latest'&&S.auto&&!S.demoEd)drawTab()},30000);
 
 const chk=(id,l,v)=>`<label class="c"><input type="checkbox" id="${id}" ${v?'checked':''}> ${l}</label>`;
 const chips=(id,items,on,cls='')=>`<div class="chips" id="${id}">${items.map(x=>`<span class="chip ${cls} ${on.includes(x)?'on':''}" data-v="${x}">${x}</span>`).join('')}</div>`;
@@ -479,7 +480,7 @@ function render(){
     ${vs().map(x=>{const cell=(eq)=>['PORT','STBD'].map(pos=>{const n=vkeys(x).filter(k=>PARAMS[k].eq===eq&&PARAMS[k].pos===pos).length;return `<span class="pt">${pos}</span> ${n?`Active (${n} sensors)`:'—'}`}).join('<br>');
       return `<tr><td class="vn">${x}</td><td class="mono">${VESSELS[x].built||'—'}</td><td title="${VESSELS[x].me||''}">${cell('ME')}</td><td title="${VESSELS[x].gb||''}">${cell('GB')}</td><td title="${VESSELS[x].ae||''}">${cell('AE')}</td></tr>`}).join('')}</table></div>
   <div class="dnote">Data available: ${fdt(DATA[vs()[0]].ts[0]).slice(0,16)} → ${fdt(DATA[vs()[0]].ts.at(-1)).slice(0,16)} · Last sync: ${fdt(lastTs()).slice(0,16)} (WITA) · demo data</div>
-  <div class="fstrip"><div class="fsum" id="fsum"></div><button class="btn" id="refr">Refresh</button><button class="btn" id="exp">Export data</button><button class="btn" id="fcol">${S.fcol?'Show filters ▾':'Hide filters ▴'}</button></div>
+  <div class="fstrip"><div class="fsum" id="fsum"></div><button class="btn" id="refr">Refresh</button><button class="btn" id="exp">Export data</button><button class="btn${S.demoEd?' pri':''}" id="demoed" title="Hanya untuk demo: angka sensor di Latest snapshot bisa diedit">Edit demo${S.demoEd?' · ON':''}</button><button class="btn" id="fcol">${S.fcol?'Show filters ▾':'Hide filters ▴'}</button></div>
   <div class="fbody" id="fbody" style="${S.fcol?'display:none':''}"><div class="fgrid">
     <div class="fg"><h4>1. Vessel</h4><div class="hint">Mode (${V.length} in DB)</div>
       <div class="radio"><label><input type="radio" name="mode" value="single" ${S.mode==='single'?'checked':''}> Single</label><label><input type="radio" name="mode" value="compare" ${S.mode==='compare'?'checked':''}> Compare</label></div>
@@ -510,6 +511,7 @@ function render(){
   document.querySelectorAll('[data-ps]').forEach(b=>b.onchange=()=>{S.params=toggleIn(S.params,b.dataset.ps);S.vis=null;if(!b.checked&&S.params.includes(b.dataset.ps))b.checked=true;refreshParams()});
   document.querySelectorAll('.plist details').forEach(d=>d.addEventListener('toggle',()=>{S.open[d.dataset.g]=d.open}));
   $('#refr').onclick=()=>drawTab();
+  $('#demoed').onclick=()=>{S.demoEd=!S.demoEd;if(S.demoEd){S.tab='latest'}render()};
   $('#st').onclick=e=>{const x=e.target.dataset.v;if(x){S.stats=ALL.filter(k=>toggleIn(S.stats,x,0).includes(k));syncShow();render()}};
   $('#pm').onclick=e=>{const m=e.target.dataset.m;if(!m)return;S.pmode=m;if(m==='monthly')S.group='day';else if(m!=='custom')S.group='range';render()};
   wirePeriod();$('#exp').onclick=openExport;
@@ -527,6 +529,7 @@ function panels(){const vis=S.vis&&S.params.some(x=>S.vis.includes(x))?S.params.
 function summaryText(){
   const pm={latest:'Latest '+(S.win>=60?S.win/60+' h':S.win+' min'),daily:S.day,monthly:S.month,custom:S.from+' → '+S.to}[S.pmode];
   return `<b>${vs().join(' + ')}</b> · ${S.params.length>3?S.params.slice(0,3).join(', ')+' +'+(S.params.length-3):S.params.join(', ')} · <b>${pm}</b> · ${S.stats.length?S.stats.join(' '):'no stats'}${S.onlyRun?' · running only':''}`}
+const DEMO0={};
 function drawTab(){
   const fs=$('#fsum');if(fs)fs.innerHTML=summaryText();
   const T=$('#tab'),V=vs(),[t0,t1]=period(),days=(t1-t0)/86400000;
@@ -538,13 +541,16 @@ function drawTab(){
       const d=DATA[v],up=fdt(lt),keys=vkeys(v);
       const driverOn=p=>{const dk=drvKey(v,p);return d[dk].at(-1)>=thrFor(v,dk).run};
       const tile=p=>{const m=PARAMS[p],val=d[p].at(-1),[l,c,col]=status(val,p,driverOn(p),v);
-        return `<div class="m" title="${p}"><span class="mk">${m.code}</span><span class="ml">${m.desc}</span><span class="mv"><b style="${c==='s-off'||l==='—'?'':'color:'+col}">${fnum(val,m.dec)}</b><small>${m.u}</small></span></div>`};
+        return `<div class="m" title="${p}"><span class="mk">${m.code}</span><span class="ml">${m.desc}</span><span class="mv">${S.demoEd?`<input class="mve" type="number" step="any" data-v="${v}" data-p="${p}" value="${+val.toFixed(m.dec)}">`:`<b style="${c==='s-off'||l==='—'?'':'color:'+col}">${fnum(val,m.dec)}</b>`}<small>${m.u}</small></span></div>`};
       const card=(eq,pos)=>{const ks=keys.filter(k=>PARAMS[k].eq===eq&&PARAMS[k].pos===pos),core=ks.filter(k=>!PARAMS[k].vib),vib=ks.filter(k=>PARAMS[k].vib),on=driverOn(ks[0]),
           code=eq==='SG'?'SG':eq+'_'+pos,name=EQN[eq]+(pos!=='-'?' · '+pos:'');
         return `<div class="eq"><div class="eqh"><span class="code">${code}</span><span class="en">${name}</span><span class="stb ${on?'run':''}"><i></i>${on?'RUNNING':'ENGINE STAND BY'}</span></div><div class="mg">${core.map(tile).join('')}</div>${vib.length?`<details class="vibd"><summary>Vibration (${vib.length} sensors)</summary><div class="mg">${vib.map(tile).join('')}</div></details>`:''}<div class="upd">Updated ${up} WITA</div></div>`};
       const sec=eq=>{const poss=[...new Set(keys.filter(k=>PARAMS[k].eq===eq).map(k=>PARAMS[k].pos))];if(!poss.length)return '';
         return `<div class="esec"><div class="et">${EQN[eq].toUpperCase()} <i>${eq}</i></div><div class="eg ${eq==='TS'||eq==='SG'?'g':''}" style="grid-template-columns:repeat(${poss.length>1?2:1},minmax(0,1fr))">${poss.map(pp=>card(eq,pp)).join('')}</div></div>`};
       return `<div class="vcard"><div class="vhead"><span class="vb">${v.slice(0,2)}</span><b>${v}</b><span class="lp">Last packet: ${up} WITA</span></div>${EQORDER.map(sec).join('')}</div>`}).join('');
+    if(S.demoEd){T.innerHTML=`<div class="demobar"><span>MODE EDIT DEMO — ubah angka sensor lalu tekan Enter / klik di luar. Warna status ikut berubah. Bukan bagian dari desain, hanya untuk demo.</span><button class="btn" id="demorst">Reset angka</button></div>`+T.innerHTML;
+      T.querySelectorAll('.mve').forEach(i=>i.onchange=()=>{const x=parseFloat(i.value),a=DATA[i.dataset.v][i.dataset.p];if(isNaN(x))return;const k=i.dataset.v+'|'+i.dataset.p;if(!(k in DEMO0))DEMO0[k]=a.at(-1);a[a.length-1]=x;drawTab()});
+      $('#demorst').onclick=()=>{Object.keys(DEMO0).forEach(k=>{const[v,p]=k.split('|');DATA[v][p][DATA[v][p].length-1]=DEMO0[k]});for(const k in DEMO0)delete DEMO0[k];drawTab()}}
   }
   /* ---------- TREND ---------- */
   if(S.tab==='trend'){
