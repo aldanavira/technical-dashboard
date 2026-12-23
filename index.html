@@ -773,7 +773,8 @@ function openSensor(n){const k=SENS_KEY[n];
   S.params=availKeys().filter(x=>!PARAMS[x].vib);S.vis=null;S.tab='latest';S.pmode='latest';
   renderNav();render()}
 const fleetNow=()=>FLEET.map(f=>{if(f.fx!==undefined)return{n:f.n,g:f.g,s:f.fx,rm:f.rm};
-  const c=vhiCalc(f.t,1,f.sc),cal=f.st==='calib'&&(f.trip||0)<2;return{n:f.n,g:f.g,t:f.t,c,st:f.st,s:cal?-1:c.none?0:c.fin,rm:f.rm}});
+  let sc=f.sc;const pe=PIC[f.n];if(pe&&pe.pending&&f.t==='TB'){const id=pe.eng==='ME PORT'?'ME_P':'ME_S';if(sc[id]>79)sc={...sc,[id]:79}} /* overspeed menunggu PIC reset: RPM 60% → ME maks. Need Attention */
+  const c=vhiCalc(f.t,1,sc),cal=f.st==='calib'&&(f.trip||0)<2;return{n:f.n,g:f.g,t:f.t,c,st:f.st,s:cal?-1:c.none?0:c.fin,rm:f.rm}});
 const scCol=s=>s>=80?'var(--good)':s>=60?'var(--warn)':'var(--bad)';
 const scTxt=s=>s>=80?'GOOD CONDITION':s>=60?'NEED ATTENTION':'BREAKDOWN';
 const EQL={ME_P:'Main Engine Port',ME_S:'Main Engine STBD',GB_P:'Gearbox Port',GB_S:'Gearbox STBD',TS_P:'Tailshaft Port',TS_S:'Tailshaft STBD',AE_P:'Auxiliary Engine Port',AE_S:'Auxiliary Engine STBD',SG:'Steering Gear',SG1:'Steering Gear 1',SG2:'Steering Gear 2',ECP_P:'Engine Cargo Pump Port',ECP_S:'Engine Cargo Pump STBD',CP_P:'Cargo Pump Port',CP_S:'Cargo Pump STBD'};
