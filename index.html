@@ -763,7 +763,7 @@ function healthHTML(){
   const tabs='';
   const head=`<h2>Vessel Health Monitoring</h2><p class="sub">Fleet condition, equipment scoring and performance trend.</p>${tabs}`;
   const fl=fleetNow(),k=[['Total vessel in group',190,'units','var(--txt)'],['Good condition',162,'85%','var(--good)'],['Need attention',20,'11%','var(--warn)'],['Breakdown',8,'4%','var(--bad)']];
-  const rank=fl.filter(v=>HV.g==='all'||v.g===HV.g).sort((a,b)=>a.s-b.s),sel=fl.find(v=>v.n===HV.v)||fl[0],eq=equipScores(sel).map(([n,v])=>[n,v,bySensor(sel.n)&&n!=='GPS'&&!(sel.n==='Tulus'&&n==='Steering Gear')]),pcE=PIC[sel.n]&&PIC[sel.n].pending?PIC[sel.n].eng:'';
+  const rank=fl.filter(v=>HV.g==='all'||v.g===HV.g).sort((a,b)=>a.s-b.s),sel=fl.find(v=>v.n===HV.v)||fl[0],eq=equipScores(sel).filter(([n])=>!(sel.n==='Tulus'&&n==='Steering Gear')).map(([n,v])=>[n,v,bySensor(sel.n)]),pcE=PIC[sel.n]&&PIC[sel.n].pending?PIC[sel.n].eng:'';
   const cal=sel.s<0,R=36,C=2*Math.PI*R,sc=Math.max(0,sel.s),calMsg=sel.s<0,dock=/dock/i.test(sel.rm)&&sel.s===0;
   const pillT=calMsg?'UNDER CALIBRATION':dock?'ON DOCKING':scTxt(sel.s),pc=calMsg?'s-warn':dock?'s-bad':condCls(sel.s>=80?'Good':sel.s>=60?'Need Attention':'Breakdown');
   const r1='style="padding:0"';
