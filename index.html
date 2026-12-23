@@ -726,11 +726,11 @@ const FLEET=[
  {n:'Tahir',g:'G2',fx:0,rm:'Docking Start 25/11/2026 ETC 30/12/2026'},
  {n:'Tulus',g:'G4',fx:0,rm:'Docking'},
  {n:'MBP 8001',g:'G7',fx:0,rm:'Docking'},
- {n:'MBP 3225',g:'G1',t:'TB',sc:{ME_P:0,ME_S:99,GB_P:99,GB_S:99,TS_P:99,TS_S:99,AE_P:99,AE_S:99,SG:99},rm:'Case G5: ME PORT breakdown → kapal Breakdown'},
- {n:'MBP 2401',g:'G3',t:'TB',sc:{ME_P:90,ME_S:90,GB_P:90,GB_S:90,TS_P:90,TS_S:90,AE_P:50,AE_S:50,SG:90},rm:'Case G5: kedua AE breakdown → kapal Breakdown'},
- {n:'Pandai',g:'G3',t:'TB',sc:{ME_P:85,ME_S:80,GB_P:85,GB_S:80,TS_P:80,TS_S:80,AE_P:50,AE_S:80,SG:80},rm:'Case G5: 1 AE breakdown → kapal Need Attention'},
- {n:'MBP 3238',g:'G2',t:'TB',sc:{ME_P:90,ME_S:90,GB_P:90,GB_S:90,TS_P:90,TS_S:60,AE_P:90,AE_S:90,SG:90},rm:'Case: suhu tailshaft STBD high warn → Need Attention (TS maks. Need Attention)'},
- {n:'MBP 3203',g:'G3',t:'TB',sc:{ME_P:90,ME_S:70,GB_P:90,GB_S:90,TS_P:90,TS_S:90,AE_P:90,AE_S:90,SG:90},rm:'Case: ME STBD Need Attention'},
+ {n:'MBP 3225',g:'G1',t:'TB',sc:{ME_P:0,ME_S:99,GB_P:99,GB_S:99,TS_P:99,TS_S:99,AE_P:99,AE_S:99,SG:99},rm:'Case Breakdown: ME PORT shutdown suhu air tinggi',why:[{u:'Main Engine Port',p:'Coolant Temp (WT) + flag HWTSD',v:'100 °C',l:'Shutdown 100 °C',st:'Breakdown'}]},
+ {n:'MBP 2401',g:'G3',t:'TB',sc:{ME_P:90,ME_S:90,GB_P:90,GB_S:90,TS_P:90,TS_S:90,AE_P:50,AE_S:50,SG:90},rm:'Case Breakdown: kedua AE shutdown (blackout)',why:[{u:'Auxiliary Engine Port',p:'Lube Oil Pressure (OP) + flag LOPSD',v:'0.9 bar',l:'Low Shutdown 1.0 bar',st:'Breakdown'},{u:'Auxiliary Engine STBD',p:'Lube Oil Pressure (OP) + flag LOPSD',v:'0.8 bar',l:'Low Shutdown 1.0 bar',st:'Breakdown'}]},
+ {n:'Pandai',g:'G3',t:'TB',sc:{ME_P:85,ME_S:80,GB_P:85,GB_S:80,TS_P:80,TS_S:80,AE_P:50,AE_S:80,SG:80},rm:'Case Need Attention: 1 AE breakdown, kapal tetap berjalan',why:[{u:'Auxiliary Engine Port',p:'Lube Oil Pressure (OP)',v:'0.9 bar',l:'Low Shutdown 1.0 bar',st:'Breakdown'}]},
+ {n:'MBP 3238',g:'G2',t:'TB',sc:{ME_P:90,ME_S:90,GB_P:90,GB_S:90,TS_P:90,TS_S:60,AE_P:90,AE_S:90,SG:90},rm:'Case Need Attention: suhu stern tube tailshaft tinggi',why:[{u:'Tailshaft STBD',p:'Stern Tube Temperature',v:'62 °C',l:'High Warn 60 °C',st:'Need Attention'}]},
+ {n:'MBP 3203',g:'G3',t:'TB',sc:{ME_P:90,ME_S:70,GB_P:90,GB_S:90,TS_P:90,TS_S:90,AE_P:90,AE_S:90,SG:90},rm:'Case Need Attention: suhu air ME STBD di atas High Warn',why:[{u:'Main Engine STBD',p:'Coolant Temp (WT)',v:'93 °C',l:'High Warn 90 °C',st:'Need Attention'}]},
  {n:'MBP 2209',g:'G2',t:'TB',sc:{ME_P:90,ME_S:80,GB_P:80,GB_S:90,TS_P:90,TS_S:90,AE_P:90,AE_S:90,SG:90},rm:'Case G5: semua ≥ 80 → Good (rata-rata tertimbang)'},
  {n:'LCT Bantu',g:'G5',t:'TB',sc:{ME_P:80,ME_S:80,GB_P:80,GB_S:80,TS_P:80,TS_S:80,AE_P:80,AE_S:80,SG:80},rm:'Semua tepat 80 (batas bawah Good)'},
  {n:'MBP 2805',g:'G3',t:'TB',sc:{ME_P:90,ME_S:80,GB_P:90,GB_S:90,TS_P:90,TS_S:90,AE_P:90,AE_S:90,SG:90},rm:'Contoh Good dari Excel G5'},
@@ -744,14 +744,16 @@ const FLEET=[
  {n:'MBP3211',g:'G1',t:'TB',sc:VHI.sc.TB,rm:'Demo sensor (rumus VHS G5)'},
  {n:'MBP 3240',g:'G4',t:'TB',st:'calib',trip:1,sc:{ME_P:90,ME_S:90,GB_P:90,GB_S:90,TS_P:90,TS_S:90,AE_P:90,AE_S:90,SG:90},rm:'Case: under calibration (trip 1 dari 2)'},
  {n:'MBP 8002',g:'G7',t:'TB',st:'new',sc:{ME_P:88,ME_S:88,GB_P:88,GB_S:88,TS_P:88,TS_S:88,AE_P:88,AE_S:88,SG:88},rm:'Case: new building, pelayaran dockyard → BJM/Palembang'},
- {n:'MBP 3215',g:'G4',fx:80,rm:'N/A'},
- {n:'Tempe',g:'G4',fx:80,rm:'—'},
- {n:'FOTB 02',g:'G5',t:'FOTB',sc:{AE_P:85,AE_S:85,ECP_P:80,ECP_S:80,CP_P:60,CP_S:80},rm:'Case G5: Cargo Pump PORT 60 → Need Attention'},
+ {n:'MBP 3215',g:'G4',t:'TB',sc:{ME_P:90,ME_S:90,GB_P:70,GB_S:90,TS_P:90,TS_S:90,AE_P:90,AE_S:90,SG:90},rm:'Case Need Attention: tekanan oli gearbox rendah',why:[{u:'Gearbox Port',p:'Lube Oil Pressure (LOP)',v:'1.4 bar',l:'Low Warn 1.5 bar',st:'Need Attention'}]},
+ {n:'Tempe',g:'G4',t:'TB',sc:{ME_P:90,ME_S:90,GB_P:90,GB_S:90,TS_P:90,TS_S:90,AE_P:90,AE_S:75,SG:90},rm:'Case Need Attention: running hours AE melewati interval overhaul',why:[{u:'Auxiliary Engine STBD',p:'Running Hours (RH)',v:'12,350 h',l:'Interval overhaul 12,000 h',st:'Need Attention'}]},
+ {n:'FOTB 02',g:'G5',t:'FOTB',sc:{AE_P:85,AE_S:85,ECP_P:80,ECP_S:80,CP_P:60,CP_S:80},rm:'Case Need Attention: suhu bearing Cargo Pump PORT',why:[{u:'Cargo Pump Port',p:'Bearing Temperature',v:'45 °C',l:'Warning 40 °C',st:'Need Attention'}]},
+ {n:'MBP 2212',g:'G2',t:'TB',sc:{ME_P:90,ME_S:90,GB_P:90,GB_S:40,TS_P:90,TS_S:90,AE_P:90,AE_S:90,SG:90},rm:'Case Breakdown: tekanan oli gearbox STBD di bawah Low Shutdown',why:[{u:'Gearbox STBD',p:'Lube Oil Pressure (LOP)',v:'0.8 bar',l:'Low Shutdown 1.0 bar',st:'Breakdown'}]},
+ {n:'FOTB 06',g:'G5',t:'FOTB',sc:{AE_P:85,AE_S:85,ECP_P:40,ECP_S:85,CP_P:85,CP_S:85},rm:'Case Breakdown: ECP PORT shutdown tekanan oli rendah',why:[{u:'Engine Cargo Pump Port',p:'Lube Oil Pressure (OP) + flag LOPSD',v:'0.9 bar',l:'Low Shutdown 1.0 bar',st:'Breakdown'}]},
  {n:'FOTB 05',g:'G5',t:'FOTB',sc:{AE_P:90,AE_S:90,ECP_P:90,ECP_S:90,CP_P:90,CP_S:90},rm:'Semua 90'},
  {n:'FOTB 03',g:'G5',t:'FOTB',sc:{AE_P:85,AE_S:85,ECP_P:85,ECP_S:85,CP_P:85,CP_S:85},rm:'Semua 85 (sensor)'}];
 const HV={v:'MBP 135',g:'all',s:'all',r:'3m',msg:''};
 const SENS_KEY={'Teguh':'TEGUH','Tulus':'TULUS','MBP3211':'MBP3211','HBI 02':'HBI02','FOTB 03':'FOTB 03'};
-const PIC={'MBP 3225':{eng:'ME PORT',rpm:1642,at:Date.now()-5.5*36e5,pending:true},'Teguh':{eng:'ME STBD',rpm:1618,at:Date.now()-2*36e5,pending:true}};
+const PIC={'Teguh':{eng:'ME STBD',rpm:1618,at:Date.now()-2*36e5,pending:true}};
 const PICLOG=[{v:'Teguh',eng:'ME PORT',rpm:1631,at:Date.now()-9*864e5,by:'PIC Teguh (L3)',note:'Governor sudah dicek, overspeed karena load drop saat manuver.',done:Date.now()-9*864e5+36e5}];
 const hexEsc=t=>String(t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 function openPic(v){const e=PIC[v];if(!e||!e.pending)return;
@@ -776,7 +778,7 @@ function openSensor(n){const k=SENS_KEY[n];
   renderNav();render()}
 const fleetNow=()=>FLEET.map(f=>{if(f.fx!==undefined)return{n:f.n,g:f.g,s:f.fx,rm:f.rm};
   let sc=f.sc;const pe=PIC[f.n];if(pe&&pe.pending&&f.t==='TB'){const id=pe.eng==='ME PORT'?'ME_P':'ME_S';if(sc[id]>79)sc={...sc,[id]:79}} /* overspeed menunggu PIC reset: RPM 60% → ME maks. Need Attention */
-  const c=vhiCalc(f.t,1,sc),cal=f.st==='calib'&&(f.trip||0)<2;return{n:f.n,g:f.g,t:f.t,c,st:f.st,s:cal?-1:c.none?0:c.fin,rm:f.rm}});
+  const c=vhiCalc(f.t,1,sc),cal=f.st==='calib'&&(f.trip||0)<2;return{n:f.n,g:f.g,t:f.t,c,st:f.st,why:f.why,s:cal?-1:c.none?0:c.fin,rm:f.rm}});
 const scCol=s=>s>=80?'var(--good)':s>=60?'var(--warn)':'var(--bad)';
 const scTxt=s=>s>=80?'GOOD CONDITION':s>=60?'NEED ATTENTION':'BREAKDOWN';
 const EQL={ME_P:'Main Engine Port',ME_S:'Main Engine STBD',GB_P:'Gearbox Port',GB_S:'Gearbox STBD',TS_P:'Tailshaft Port',TS_S:'Tailshaft STBD',AE_P:'Auxiliary Engine Port',AE_S:'Auxiliary Engine STBD',SG:'Steering Gear',SG1:'Steering Gear 1',SG2:'Steering Gear 2',ECP_P:'Engine Cargo Pump Port',ECP_S:'Engine Cargo Pump STBD',CP_P:'Cargo Pump Port',CP_S:'Cargo Pump STBD'};
@@ -816,7 +818,7 @@ function healthHTML(){
         <div class="mono" style="color:var(--muted);font-size:.72rem;margin-top:5px;line-height:1.6">${e.eng} · ${e.rpm.toLocaleString()} rpm · ${fdt(e.at)}<br>Skor RPM terkunci <b style="color:var(--warn)">60%</b> sampai PIC reset</div></div><button class="btn hpic" data-v="${sel.n}" style="background:var(--bad);border-color:var(--bad);color:#fff;white-space:nowrap">PIC Reset</button></div></div>`:'')
       +(()=>{const d=lg.find(x=>Date.now()-x.done<864e5);return d&&!(e&&e.pending)?`<div style="border:1px solid var(--good);background:#28d39914;border-radius:6px;padding:12px 14px;margin-bottom:14px"><div style="color:var(--good);font:700 .85rem var(--f-display);letter-spacing:.06em">✓ PIC BIT SUDAH DIRESET</div>
         <div class="mono" style="color:var(--muted);font-size:.72rem;margin-top:5px;line-height:1.6">${d.eng} · overspeed ${d.rpm.toLocaleString()} rpm · ${fdt(d.at)}<br>Direset oleh <b style="color:var(--txt)">${hexEsc(d.by)}</b> · ${fdt(d.done)}<br>Skor RPM kembali normal (tidak lagi terkunci 60%)<br><i>${hexEsc(d.note)}</i></div></div>`:''})()
-      +(lg.length?`<details style="margin-bottom:14px"><summary class="mono" style="cursor:pointer;color:var(--muted);font-size:.72rem">Riwayat reset PIC (${lg.length})</summary>${lg.map(x=>`<div class="mono" style="font-size:.7rem;color:var(--muted);margin-top:6px;border-left:2px solid var(--line);padding-left:8px">${fdt(x.done)} · ${x.eng} · ${x.rpm.toLocaleString()} rpm<br>oleh ${hexEsc(x.by)}<br><i>${hexEsc(x.note)}</i></div>`).join('')}</details>`:'')})()}<div class="sect">Equipment score · colour code</div>
+      +(lg.length?`<details style="margin-bottom:14px"><summary class="mono" style="cursor:pointer;color:var(--muted);font-size:.72rem">Riwayat reset PIC (${lg.length})</summary>${lg.map(x=>`<div class="mono" style="font-size:.7rem;color:var(--muted);margin-top:6px;border-left:2px solid var(--line);padding-left:8px">${fdt(x.done)} · ${x.eng} · ${x.rpm.toLocaleString()} rpm<br>oleh ${hexEsc(x.by)}<br><i>${hexEsc(x.note)}</i></div>`).join('')}</details>`:'')})()}${sel.why?`<div style="border:1px solid ${sel.s>=60?'var(--warn)':'var(--bad)'};background:${sel.s>=60?'#fbbf2410':'#f43e3e10'};border-radius:6px;padding:11px 14px;margin-bottom:14px"><div class="sect" style="margin-bottom:6px;color:${sel.s>=60?'var(--warn)':'var(--bad)'}">Penyebab kondisi ${sel.s>=60?'Need Attention':'Breakdown'}</div>${sel.why.map(w=>`<div class="mono" style="font-size:.74rem;line-height:1.7"><b style="color:var(--txt)">${w.u}</b> · ${w.p}<br><span style="color:${w.st==='Breakdown'?'var(--bad)':'var(--warn)'}">${w.v}</span> <span style="color:var(--muted)">(${w.l}) → ${w.st}</span></div>`).join('')}</div>`:''}<div class="sect">Equipment score · colour code</div>
      ${eq.map(([n,s,m])=>s==null?'':`<div style="display:grid;grid-template-columns:150px 1fr 34px 60px;gap:10px;align-items:center;margin:9px 0;font-size:.8rem"><span style="color:var(--muted)">${n}</span><span class="bar" style="width:100%;height:7px"><i style="width:${Math.max(0,Math.min(100,s))}%;background:${scCol(s)}"></i></span><b class="mono" style="color:${scCol(s)};text-align:right">${Math.round(s)}</b>${pcE&&n==='Main Engine '+(pcE.endsWith('PORT')?'Port':'STBD')?'<span class="pill s-bad hpicv" data-v="'+sel.n+'" style="white-space:nowrap;cursor:pointer" title="Skor RPM terkunci 60% sampai PIC reset — klik untuk reset">PIC LOCK</span>':srcPill(m)}</div>`).join('')}
      <div class="mono" style="color:var(--muted);font-size:.68rem;margin-top:14px">${srcPill(true)} dihitung otomatis dari data sensor · ${srcPill(false)} skor diinput manual / belum ada sensor</div></div>
    <div class="card" style="padding:0"><div class="sect" style="padding:14px 16px;margin:0;border-bottom:1px solid var(--line)">All list vessel — worst to good rank <span style="text-transform:none;letter-spacing:0;color:var(--muted);font-weight:400">· klik kapal SENSOR untuk detail sensor</span></div>
