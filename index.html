@@ -228,7 +228,7 @@ const EQN={ME:'Main Engine',AE:'Auxiliary Engine',ECP:'Engine Cargo Pump',GB:'Ge
 const EQORDER=['ME','AE','ECP','GB','TS','SG'];
 const AVEQ={TB:['ME','AE','GB','TS','SG'],FOTB:['AE','ECP']};
 const PARAMS={};
-const DEC={RPM:0,RH:0,ST:0,LOWBAT:0,WT:1,TEMP:1};
+const DEC={RPM:0,RH:0,ST:0,LOWBAT:0,WT:1,TEMP:1,BT:1};
 const VIBM=[['VRMS','Velocity RMS','mm/s'],['APEAK','Peak Acceleration','m/s²'],['ARMS','Acceleration RMS','m/s²'],['KURT','Kurtosis',''],['CF','Crest Factor',''],['SK','Skewness',''],['SD','Standard Deviation',''],['PPDISP','Peak to Peak Displacement','µm']];
 /* batas dari sheet TEGUH: loS/loW = low shutdown/warn · hiW/hiS = high warn/shutdown · run = nilai Idle (RPM ≥ run = mesin hidup) */
 function thrOf(eq,code){
@@ -247,8 +247,8 @@ function thrOf(eq,code){
   return{}}
 function addP(eq,pos,code,desc,u,vib){const k=eq==='SG'?'SG_'+code:eq+pos+'_'+code;
   PARAMS[k]=Object.assign({eq,pos,code,desc,u,unit:u,dec:DEC[code]!=null?DEC[code]:2,vib:!!vib},thrOf(eq,code))}
-['ME','AE'].forEach(eq=>['PORT','STBD'].forEach(pos=>{addP(eq,pos,'RPM','Engine Speed','rpm');addP(eq,pos,'RH','Running Hours','h');addP(eq,pos,'OP','Lube Oil Pressure','bar');addP(eq,pos,'WT','Coolant Temperature','°C')}));
-['PORT','STBD'].forEach(pos=>{addP('ECP',pos,'RPM','Engine Speed','rpm');addP('ECP',pos,'RH','Running Hours','h');addP('ECP',pos,'OP','Lube Oil Pressure','bar');addP('ECP',pos,'WT','Coolant Temperature','°C');addP('ECP',pos,'TEMP','Cargo Pump Bearing Temp.','°C');addP('ECP',pos,'MBV','Sensor Battery Voltage','V');
+['ME','AE'].forEach(eq=>['PORT','STBD'].forEach(pos=>{addP(eq,pos,'RPM','Engine Speed','rpm');addP(eq,pos,'RH','Running Hours','h');addP(eq,pos,'OP','Lube Oil Pressure','bar');addP(eq,pos,'WT','Coolant Temperature','°C');addP(eq,pos,'BT','Engine Battery Voltage','V')}));
+['PORT','STBD'].forEach(pos=>{addP('ECP',pos,'RPM','Engine Speed','rpm');addP('ECP',pos,'RH','Running Hours','h');addP('ECP',pos,'OP','Lube Oil Pressure','bar');addP('ECP',pos,'WT','Coolant Temperature','°C');addP('ECP',pos,'BT','Engine Battery Voltage','V');addP('ECP',pos,'TEMP','Cargo Pump Bearing Temp.','°C');addP('ECP',pos,'MBV','Sensor Battery Voltage','V');
   VIBM.forEach(([c,n,u])=>['X','Y','Z'].forEach(a=>addP('ECP',pos,a+c,a+' Axis '+n,u,1)))});
 ['PORT','STBD'].forEach(pos=>addP('GB',pos,'LOP','Lube Oil Pressure','bar'));
 ['PORT','STBD'].forEach(pos=>{addP('TS',pos,'RPM','Tail Shaft Speed','rpm');addP('TS',pos,'TEMP','Stern Tube Temperature','°C');addP('TS',pos,'MBV','Sensor Battery Voltage','V');
@@ -286,6 +286,7 @@ function gen(v,k){const m=PARAMS[k],drvEq=(m.eq==='SG'?'ME':m.eq==='GB'||m.eq===
     else if(m.code==='OP'||m.code==='LOP')x=on?(m.code==='LOP'?2.2:m.eq==='ME'?4.2:4)+(r()-.5)*.3+dr*.002:0;
     else if(m.code==='WT'){T+=((on?80:32)-T)*.01+(r()-.5)*.15;x=T}
     else if(m.code==='TEMP'){T+=((on?(m.eq==='ECP'?45:27):(m.eq==='ECP'?30:24))-T)*.004+(r()-.5)*.08;x=T}
+    else if(m.code==='BT'){const tt=(XL.thr[v]||{})[k];x=(tt&&tt.normal!=null?tt.normal:24)+(on?.5:-.3)+(r()-.5)*.12}
     else if(m.code==='MBV')x=3.6-i*1.5e-7+(r()-.5)*.03;
     else if(/^I[ABC]$/.test(m.code))x=on?8.5+(r()-.5)*.4:.2;
     else if(m.code==='LOWBAT')x=0;
@@ -330,7 +331,7 @@ const XL={"thr":{"TEGUH":{"MEPORT_RPM":{"normal":633.75,"highWarn":1500,"highShu
 const TH_F=[['lowEnd','Low End'],['lowShut','Low Shutdown'],['lowWarn','Low Warn'],['lowStart','Low Start'],['normal','Normal Operating'],['highStart','High Start'],['highWarn','High Warn'],['highShut','High Shutdown'],['highEnd','High End']];
 const RUN_DEF={ME:null,AE:1440,ECP:500,TS:50}; /* ME: Normal Operating (Excel) · AE: Low Shutdown (Excel) · ECP/TS: belum ada di Excel (asumsi) */
 const isRow=k=>!(PARAMS[k]&&PARAMS[k].vib);
-const kinfo=k=>{const m=PARAMS[k];if(m)return{eq:m.eq,pos:m.pos,code:m.code,desc:m.desc,u:m.u};
+const kinfo=k=>{const m=PARAMS[k];if(m)return{eq:m.eq,pos:m.pos,code:m.code,desc:m.desc,u:m.u,extra:m.code==='BT'};
   const x=k.match(/^(ME|AE|ECP|GB|TS)(PORT|STBD)_(.+)$/);const D={EMGSD:['Emergency Shutdown flag','bit'],BT:['Battery Voltage','V'],OVSSD:['Over Speed Shutdown flag','bit'],HWTSD:['High Water Temp Shutdown flag','bit'],LOPSD:['Low Oil Pressure Shutdown flag','bit']};
   return{eq:x[1],pos:x[2],code:x[3],desc:(D[x[3]]||[x[3]])[0],u:(D[x[3]]||['',''])[1],extra:x[3]!=='EMGSD',ns:x[3]==='EMGSD'}};
 const clone=o=>JSON.parse(JSON.stringify(o));
