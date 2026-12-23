@@ -720,8 +720,14 @@ const sbar=v=>`<span class="bar"><i style="width:${Math.max(0,Math.min(100,v))}%
 const vhiShown=c=>VHI.st==='calib'&&VHI.trip<2?null:(c.none?undefined:c.fin);
 const stBadge=()=>VHI.st==='calib'&&VHI.trip<2?`<span class="pill s-warn">UNDER CALIBRATION · trip ${VHI.trip}/2</span>`:VHI.st==='new'?`<span class="pill s-blue">NEW BUILDING</span>`:'';
 
-const FLEET=[['Bungur','G1',0,'On Docking'],['MBP 1513','G2',0,'Docking ETC 22 NOV'],['Tahir','G2',0,'Docking Start 25/11/2026 ETC 30/12/2026'],['Tulus','G4',0,'Docking'],['MBP 8001','G7',0,'Docking'],['MBP 3225','G1',49,'Breakdown ME Port'],['MBP 2401','G3',58,'Demo: Breakdown AE STBD'],['MBP 2209','G2',62,'Demo: Pompa sea water cooling rusak'],['Pandai','G3',66,'Demo: AE PORT bocor'],['MBP 3238','G2',77,'Demo: Kebocoran gland packing tailshaft'],['MBP 3203','G3',77,'—'],['MBP 3215','G4',80,'N/A'],['LCT Bantu','G5',80,'—'],['Tempe','G4',80,'Demo: AE safety device'],['MBP 3240','G4',81,'Demo: Display engine control'],['MBP3211','G1',null,'Demo dari tab VHS Calculation'],['Teguh','G4',88,'—'],['HBI 02','G5',85,'—'],['MBP 2805','G3',88,'—'],['MBP 135','G6',92,'—'],['HBI 03','G5',90,'—'],['HBI 05','G5',90,'—']];
-const HV={v:'MBP 135',g:'all',r:'3m'};
+const FLEET=[['Bungur','G1',0,'On Docking'],['MBP 1513','G2',0,'Docking ETC 22 NOV'],['Tahir','G2',0,'Docking Start 25/11/2026 ETC 30/12/2026'],['Tulus','G4',0,'Docking'],['MBP 8001','G7',0,'Docking'],['MBP 3225','G1',49,'Breakdown ME Port'],['MBP 2401','G3',58,'Demo: Breakdown AE STBD'],['MBP 2209','G2',62,'Demo: Pompa sea water cooling rusak'],['Pandai','G3',66,'Demo: AE PORT bocor'],['MBP 3238','G2',77,'Demo: Kebocoran gland packing tailshaft'],['MBP 3203','G3',77,'—'],['MBP 3215','G4',80,'N/A'],['LCT Bantu','G5',80,'—'],['Tempe','G4',80,'Demo: AE safety device'],['MBP 3240','G4',81,'Demo: Display engine control'],['MBP3211','G1',null,'Demo dari tab VHS Calculation'],['Teguh','G4',88,'—'],['HBI 02','G5',85,'—'],['FOTB 03','G5',85,'—'],['MBP 2805','G3',88,'—'],['MBP 135','G6',92,'—'],['HBI 03','G5',90,'—'],['HBI 05','G5',90,'—']];
+const HV={v:'MBP 135',g:'all',r:'3m',msg:''};
+const SENS_KEY={'Teguh':'TEGUH','Tulus':'TULUS','MBP3211':'MBP3211','HBI 02':'HBI02','FOTB 03':'FOTB 03'};
+function openSensor(n){const k=SENS_KEY[n];
+  if(!k){HV.v=n;HV.msg=`Data sensor ${n} belum tersedia di demo ini (tersedia: Teguh, Tulus, MBP3211, HBI 02, FOTB 03).`;render();return}
+  HV.msg='';S.vessel=k;S.mode='single';S.page='sensor';
+  const ok=(S.params||[]).filter(p=>DATA[k]&&DATA[k][p]);S.params=ok.length?ok:[Object.keys(DATA[k]).find(x=>/RPM$/.test(x))||Object.keys(DATA[k])[0]];
+  renderNav();render()}
 const fleetNow=()=>{const cal=VHI.st==='calib'&&VHI.trip<2,c=vhiCalc('TB',VHI.sg);return FLEET.map(([n,g,s,rm])=>n==='MBP3211'?{n,g,s:cal?-1:c.none?0:c.fin,rm:cal?`Under calibration (trip ${VHI.trip}/2)`:rm}:{n,g,s,rm})};
 const scCol=s=>s>=80?'var(--good)':s>=60?'var(--warn)':'var(--bad)';
 const scTxt=s=>s>=80?'GOOD CONDITION':s>=60?'NEED ATTENTION':'BREAKDOWN';
@@ -755,12 +761,12 @@ function healthHTML(){
      <div style="display:flex;gap:18px;align-items:center;margin-bottom:16px">
       <svg width="96" height="96" viewBox="0 0 96 96"><circle cx="48" cy="48" r="${R}" fill="none" stroke="#1f3350" stroke-width="9"/>${cal?'':`<circle cx="48" cy="48" r="${R}" fill="none" stroke="${dock?'#f43e3e':scCol(sel.s)}" stroke-width="9" stroke-linecap="round" stroke-dasharray="${C*sc/100} ${C}" transform="rotate(-90 48 48)"/>`}
        <text x="48" y="${cal?46:55}" text-anchor="middle" fill="${cal?'#fbbf24':'#e6edf7'}" font-size="${cal?10:26}" font-weight="700" font-family="Rajdhani,sans-serif">${cal?'UNDER':Math.round(sc)}</text>${cal?'<text x="48" y="58" text-anchor="middle" fill="#fbbf24" font-size="10" font-weight="700">CALIBRATION</text>':''}</svg>
-      <div><div style="font:700 1.15rem var(--f-display)"><span class="dot" style="background:${calMsg?'var(--warn)':dock?'var(--bad)':scCol(sel.s)}"></span> ${sel.n} <span class="mono" style="color:var(--muted);font-size:.7rem">${sel.g}</span></div>
+      <div class="hopen" style="cursor:pointer" title="Lihat detail di menu Sensor"><div style="font:700 1.15rem var(--f-display)"><span class="dot" style="background:${calMsg?'var(--warn)':dock?'var(--bad)':scCol(sel.s)}"></span> ${sel.n} <span class="mono" style="color:var(--muted);font-size:.7rem">${sel.g}</span></div>
        <div class="mono" style="color:var(--muted);font-size:.72rem;margin:6px 0">Posisi kapal sekarang: <b style="color:var(--blue)">—</b></div>
-       <div class="mono" style="color:var(--muted);font-size:.72rem;margin-bottom:8px">Steaming time: <b style="color:var(--warn)">— hrs</b></div><span class="pill ${pc}">${pillT}</span></div></div>
-     <div class="sect">Equipment score · colour code</div>
+       <div class="mono" style="color:var(--muted);font-size:.72rem;margin-bottom:8px">Steaming time: <b style="color:var(--warn)">— hrs</b></div><span class="pill ${pc}">${pillT}</span> <span class="mono" style="color:var(--blue);font-size:.72rem;margin-left:8px">Lihat detail sensor →</span></div></div>
+     ${HV.msg?`<div class="note" style="margin-bottom:10px">${HV.msg}</div>`:''}<div class="sect">Equipment score · colour code</div>
      ${eq.map(([n,s])=>s==null?'':`<div style="display:grid;grid-template-columns:150px 1fr 34px;gap:10px;align-items:center;margin:9px 0;font-size:.8rem"><span style="color:var(--muted)">${n}</span><span class="bar" style="width:100%;height:7px"><i style="width:${Math.max(0,Math.min(100,s))}%;background:${scCol(s)}"></i></span><b class="mono" style="color:${scCol(s)};text-align:right">${Math.round(s)}</b></div>`).join('')}</div>
-   <div class="card" style="padding:0"><div class="sect" style="padding:14px 16px;margin:0;border-bottom:1px solid var(--line)">All list vessel — worst to good rank</div>
+   <div class="card" style="padding:0"><div class="sect" style="padding:14px 16px;margin:0;border-bottom:1px solid var(--line)">All list vessel — worst to good rank <span style="text-transform:none;letter-spacing:0;color:var(--muted);font-weight:400">· klik kapal untuk detail sensor</span></div>
     <div style="max-height:640px;overflow:auto;padding:0 16px"><table><tr><th>#</th><th>Vessel</th><th>Score</th><th>Steaming time</th><th>Remarks</th></tr>
     ${rank.map((v,i)=>{const c=v.s<0?'var(--warn)':scCol(v.s);return`<tr class="hrow" data-v="${v.n}" style="cursor:pointer;${v.n===sel.n?'background:#38bdf812':''}"><td class="mono" style="color:var(--muted)">${i+1}</td><td><span class="dot" style="background:${c}"></span><b style="white-space:nowrap">${v.n}</b><div class="mono" style="color:var(--muted);font-size:.65rem;margin-left:15px">${v.g}</div></td>
      <td>${v.s<0?'<span class="pill s-warn">CALIBRATION</span>':`${sbar(v.s)} <span class="mono" style="color:${c}">${Math.round(v.s)}</span>`}</td><td class="mono" style="color:var(--muted)">—</td><td style="color:var(--muted)">${v.rm}</td></tr>`}).join('')}</table></div></div></div>
@@ -812,7 +818,7 @@ function vhiHTML(c){
 function wireHealth(){
   const t=$('#htabs');if(t)t.onclick=e=>{const h=e.target.dataset.h;if(h){S.htab=h;render()}};
   const hg=$('#hgrp');if(hg){hg.onchange=e=>{HV.g=e.target.value;render()};$('#hves').onchange=e=>{HV.v=e.target.value;render()};
-    document.querySelectorAll('.hrow').forEach(r=>r.onclick=()=>{HV.v=r.dataset.v;render()});document.querySelectorAll('#hrange button').forEach(b=>b.onclick=()=>{HV.r=b.dataset.r;render()})}
+    document.querySelectorAll('.hrow').forEach(r=>r.onclick=()=>openSensor(r.dataset.v));document.querySelectorAll('.hopen').forEach(b=>b.onclick=()=>openSensor(HV.v));document.querySelectorAll('#hrange button').forEach(b=>b.onclick=()=>{HV.r=b.dataset.r;render()})}
   const sc=$('#vscn');if(!sc)return;
   const apply=()=>{if(VHI.scn!=='custom'){const p=VHI_PRE[VHI.t][VHI.scn];if(p)VHI.sc[VHI.t]={...p.v}}};
   $('#vtype').onchange=e=>{VHI.t=e.target.value;VHI.scn='good';apply();render()};
