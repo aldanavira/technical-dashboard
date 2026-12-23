@@ -247,7 +247,7 @@ function thrOf(eq,code){
   return{}}
 function addP(eq,pos,code,desc,u,vib){const k=eq==='SG'?'SG_'+code:eq+pos+'_'+code;
   PARAMS[k]=Object.assign({eq,pos,code,desc,u,unit:u,dec:DEC[code]!=null?DEC[code]:2,vib:!!vib},thrOf(eq,code))}
-const EXTRA_ENG=(eq,pos)=>{if(eq!=='ME')addP(eq,pos,'EMGSD','Emergency Shutdown Flag','bit')};
+const EXTRA_ENG=(eq,pos)=>{addP(eq,pos,'ST','Engine Status','');if(eq!=='ME')addP(eq,pos,'EMGSD','Emergency Shutdown Flag','bit')};
 ['ME','AE'].forEach(eq=>['PORT','STBD'].forEach(pos=>{addP(eq,pos,'RPM','Engine Speed','rpm');addP(eq,pos,'RH','Running Hours','h');addP(eq,pos,'OP','Lube Oil Pressure','bar');addP(eq,pos,'WT','Coolant Temperature','°C');addP(eq,pos,'BT','Engine Battery Voltage','V');EXTRA_ENG(eq,pos)}));
 ['PORT','STBD'].forEach(pos=>{addP('ECP',pos,'RPM','Engine Speed','rpm');addP('ECP',pos,'RH','Running Hours','h');addP('ECP',pos,'OP','Lube Oil Pressure','bar');addP('ECP',pos,'WT','Coolant Temperature','°C');addP('ECP',pos,'BT','Engine Battery Voltage','V');EXTRA_ENG('ECP',pos);addP('ECP',pos,'TEMP','Cargo Pump Bearing Temp.','°C');addP('ECP',pos,'MBV','Sensor Battery Voltage','V');
   VIBM.forEach(([c,n,u])=>['X','Y','Z'].forEach(a=>addP('ECP',pos,a+c,a+' Axis '+n,u,1)))});
