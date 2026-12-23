@@ -751,7 +751,7 @@ const FLEET=[
  {n:'FOTB 06',g:'G5',t:'FOTB',sc:{AE_P:85,AE_S:85,ECP_P:40,ECP_S:85,CP_P:85,CP_S:85},rm:'Input manual G5: ECP PORT breakdown'},
  {n:'FOTB 05',g:'G5',t:'FOTB',sc:{AE_P:90,AE_S:90,ECP_P:90,ECP_S:90,CP_P:90,CP_S:90},rm:'Semua 90'},
  {n:'FOTB 03',g:'G5',t:'FOTB',sc:{AE_P:85,AE_S:85,ECP_P:85,ECP_S:85,CP_P:85,CP_S:85},rm:'Semua 85 (sensor)'}];
-const HV={v:'MBP 135',g:'all',s:'all',r:'3m',msg:''};
+const HV={v:'MBP3211',g:'all',s:'all',r:'3m',msg:''};
 const SENS_KEY={'Teguh':'TEGUH','Tulus':'TULUS','MBP3211':'MBP3211','HBI 02':'HBI02','FOTB 03':'FOTB 03'};
 const PIC={'Teguh':{eng:'ME STBD',rpm:1618,at:Date.now()-2*36e5,pending:true}};
 const PICLOG=[{v:'Teguh',eng:'ME PORT',rpm:1631,at:Date.now()-9*864e5,by:'PIC Teguh (L3)',note:'Governor sudah dicek, overspeed karena load drop saat manuver.',done:Date.now()-9*864e5+36e5}];
@@ -779,7 +779,7 @@ const CASES={TB:{
  FOTB:{
  na_cp:{n:'Need Attention · Cargo Pump PORT suhu bearing',sc:{CP_P:60},why:[{u:'Cargo Pump Port',p:'Bearing Temperature',v:'45 °C',l:'Warning 40 °C',st:'Need Attention'}]},
  bd_ecp:{n:'Breakdown · ECP PORT shutdown tekanan oli',sc:{ECP_P:40},why:[{u:'Engine Cargo Pump Port',p:'Lube Oil Pressure (OP) + flag LOPSD',v:'0.9 bar',l:'Low Shutdown 1.0 bar',st:'Breakdown'}]}}};
-HV.cs={};
+HV.cs={'MBP3211':'na_wt','HBI 02':'bd_ae','FOTB 03':'na_cp'};
 const bySensor=n=>!!SENS_KEY[n];
 if(!window._picWired){window._picWired=1;document.addEventListener('click',e=>{const t=e.target.closest&&e.target.closest('.hpic,.hpicv');if(!t)return;e.stopPropagation();
   const v=t.dataset.v||HV.v;if(v!==HV.v){HV.v=v;render()}openPic(v)},true)}
