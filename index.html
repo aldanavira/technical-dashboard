@@ -699,8 +699,8 @@ const VHI={t:'TB',sg:1,st:'ok',trip:2,scn:'good',sc:{TB:{...VHI_PRE.TB.good.v},F
 const vhiUnits=(t=VHI.t,sg=VHI.sg)=>t==='TB'&&sg===2?[...VHI_UNITS.TB.filter(u=>u[0]!=='SG'),...VHI_SGX]:VHI_UNITS[t];
 const catOf=s=>s>=80?'Good':s>=60?'Need Attention':'Breakdown';
 function penalty(s,row){const p=VHI_PEN[row];return s>=80?p[0]+(p[1]-p[0])*(100-s)/20:s>=60?p[2]+(p[3]-p[2])*(79-s)/19:p[4]+(p[5]-p[4])*(59-s)/59}
-function vhiCalc(t=VHI.t,sg=VHI.sg){
-  const sc=VHI.sc[t],all=vhiUnits(t,sg).map(([id,g,name,w])=>{const raw=sc[id],has=raw!==null&&raw!==undefined&&raw!=='';let s=has?+raw:null,cap=false;
+function vhiCalc(t=VHI.t,sg=VHI.sg,scx){
+  const sc=scx||VHI.sc[t],all=vhiUnits(t,sg).map(([id,g,name,w])=>{const raw=sc[id],has=raw!==null&&raw!==undefined&&raw!=='';let s=has?+raw:null,cap=false;
     if(has&&g==='TS'&&s<60){s=60;cap=true} /* TS: maksimal Need Attention (belum konek safety device) */
     return{id,g,name,w,raw:has?+raw:null,s,cap,has,c:has?catOf(s):null}});
   const U=all.filter(u=>u.has);if(!U.length)return{all,U,none:true};
@@ -720,7 +720,35 @@ const sbar=v=>`<span class="bar"><i style="width:${Math.max(0,Math.min(100,v))}%
 const vhiShown=c=>VHI.st==='calib'&&VHI.trip<2?null:(c.none?undefined:c.fin);
 const stBadge=()=>VHI.st==='calib'&&VHI.trip<2?`<span class="pill s-warn">UNDER CALIBRATION · trip ${VHI.trip}/2</span>`:VHI.st==='new'?`<span class="pill s-blue">NEW BUILDING</span>`:'';
 
-const FLEET=[['Bungur','G1',0,'On Docking'],['MBP 1513','G2',0,'Docking ETC 22 NOV'],['Tahir','G2',0,'Docking Start 25/11/2026 ETC 30/12/2026'],['Tulus','G4',0,'Docking'],['MBP 8001','G7',0,'Docking'],['MBP 3225','G1',49,'Breakdown ME Port'],['MBP 2401','G3',58,'Demo: Breakdown AE STBD'],['MBP 2209','G2',62,'Demo: Pompa sea water cooling rusak'],['Pandai','G3',66,'Demo: AE PORT bocor'],['MBP 3238','G2',77,'Demo: Kebocoran gland packing tailshaft'],['MBP 3203','G3',77,'—'],['MBP 3215','G4',80,'N/A'],['LCT Bantu','G5',80,'—'],['Tempe','G4',80,'Demo: AE safety device'],['MBP 3240','G4',81,'Demo: Display engine control'],['MBP3211','G1',null,'Demo (dihitung dengan rumus VHS G5)'],['Teguh','G4',88,'—'],['HBI 02','G5',85,'—'],['FOTB 03','G5',85,'—'],['MBP 2805','G3',88,'—'],['MBP 135','G6',92,'—'],['HBI 03','G5',90,'—'],['HBI 05','G5',90,'—']];
+const FLEET=[
+ {n:'Bungur',g:'G1',fx:0,rm:'On Docking'},
+ {n:'MBP 1513',g:'G2',fx:0,rm:'Docking ETC 22 NOV'},
+ {n:'Tahir',g:'G2',fx:0,rm:'Docking Start 25/11/2026 ETC 30/12/2026'},
+ {n:'Tulus',g:'G4',fx:0,rm:'Docking'},
+ {n:'MBP 8001',g:'G7',fx:0,rm:'Docking'},
+ {n:'MBP 3225',g:'G1',t:'TB',sc:{ME_P:0,ME_S:99,GB_P:99,GB_S:99,TS_P:99,TS_S:99,AE_P:99,AE_S:99,SG:99},rm:'Case G5: ME PORT breakdown → kapal Breakdown'},
+ {n:'MBP 2401',g:'G3',t:'TB',sc:{ME_P:90,ME_S:90,GB_P:90,GB_S:90,TS_P:90,TS_S:90,AE_P:50,AE_S:50,SG:90},rm:'Case G5: kedua AE breakdown → kapal Breakdown'},
+ {n:'Pandai',g:'G3',t:'TB',sc:{ME_P:85,ME_S:80,GB_P:85,GB_S:80,TS_P:80,TS_S:80,AE_P:50,AE_S:80,SG:80},rm:'Case G5: 1 AE breakdown → kapal Need Attention'},
+ {n:'MBP 3238',g:'G2',t:'TB',sc:{ME_P:90,ME_S:90,GB_P:90,GB_S:90,TS_P:90,TS_S:60,AE_P:90,AE_S:90,SG:90},rm:'Case: suhu tailshaft STBD high warn → Need Attention (TS maks. Need Attention)'},
+ {n:'MBP 3203',g:'G3',t:'TB',sc:{ME_P:90,ME_S:70,GB_P:90,GB_S:90,TS_P:90,TS_S:90,AE_P:90,AE_S:90,SG:90},rm:'Case: ME STBD Need Attention'},
+ {n:'MBP 2209',g:'G2',t:'TB',sc:{ME_P:90,ME_S:80,GB_P:80,GB_S:90,TS_P:90,TS_S:90,AE_P:90,AE_S:90,SG:90},rm:'Case G5: semua ≥ 80 → Good (rata-rata tertimbang)'},
+ {n:'LCT Bantu',g:'G5',t:'TB',sc:{ME_P:80,ME_S:80,GB_P:80,GB_S:80,TS_P:80,TS_S:80,AE_P:80,AE_S:80,SG:80},rm:'Semua tepat 80 (batas bawah Good)'},
+ {n:'MBP 2805',g:'G3',t:'TB',sc:{ME_P:90,ME_S:80,GB_P:90,GB_S:90,TS_P:90,TS_S:90,AE_P:90,AE_S:90,SG:90},rm:'Contoh Good dari Excel G5'},
+ {n:'HBI 01',g:'G5',t:'TB',sc:{ME_P:85,ME_S:85,GB_P:85,GB_S:85,TS_P:85,TS_S:85,AE_P:85,AE_S:85,SG:85},rm:'Semua 85'},
+ {n:'HBI 03',g:'G5',t:'TB',sc:{ME_P:90,ME_S:90,GB_P:90,GB_S:90,TS_P:90,TS_S:90,AE_P:90,AE_S:90,SG:90},rm:'Semua 90'},
+ {n:'HBI 05',g:'G5',t:'TB',sc:{ME_P:90,ME_S:90,GB_P:90,GB_S:90,TS_P:90,TS_S:90,AE_P:90,AE_S:90,SG:90},rm:'Semua 90'},
+ {n:'Pandai 1',g:'G3',t:'TB',sc:{ME_P:85,ME_S:80,GB_P:85,GB_S:80,TS_P:80,TS_S:80,AE_P:80,AE_S:80,SG:80},rm:'Pandai setelah AE diperbaiki'},
+ {n:'HBI 02',g:'G5',t:'TB',sc:{ME_P:85,ME_S:85,GB_P:85,GB_S:85,TS_P:85,TS_S:85,AE_P:85,AE_S:85,SG:85},rm:'Semua 85 (sensor)'},
+ {n:'Teguh',g:'G4',t:'TB',sc:{ME_P:90,ME_S:88,GB_P:88,GB_S:88,TS_P:88,TS_S:88,AE_P:88,AE_S:88,SG:88},rm:'PIC reset overspeed menunggu (sensor)'},
+ {n:'MBP 135',g:'G6',t:'TB',sc:{ME_P:92,ME_S:92,GB_P:92,GB_S:92,TS_P:92,TS_S:92,AE_P:92,AE_S:92,SG:92},rm:'—'},
+ {n:'MBP3211',g:'G1',t:'TB',sc:VHI.sc.TB,rm:'Demo sensor (rumus VHS G5)'},
+ {n:'MBP 3240',g:'G4',t:'TB',st:'calib',trip:1,sc:{ME_P:90,ME_S:90,GB_P:90,GB_S:90,TS_P:90,TS_S:90,AE_P:90,AE_S:90,SG:90},rm:'Case: under calibration (trip 1 dari 2)'},
+ {n:'MBP 8002',g:'G7',t:'TB',st:'new',sc:{ME_P:88,ME_S:88,GB_P:88,GB_S:88,TS_P:88,TS_S:88,AE_P:88,AE_S:88,SG:88},rm:'Case: new building, pelayaran dockyard → BJM/Palembang'},
+ {n:'MBP 3215',g:'G4',fx:80,rm:'N/A'},
+ {n:'Tempe',g:'G4',fx:80,rm:'—'},
+ {n:'FOTB 02',g:'G5',t:'FOTB',sc:{AE_P:85,AE_S:85,ECP_P:80,ECP_S:80,CP_P:60,CP_S:80},rm:'Case G5: Cargo Pump PORT 60 → Need Attention'},
+ {n:'FOTB 05',g:'G5',t:'FOTB',sc:{AE_P:90,AE_S:90,ECP_P:90,ECP_S:90,CP_P:90,CP_S:90},rm:'Semua 90'},
+ {n:'FOTB 03',g:'G5',t:'FOTB',sc:{AE_P:85,AE_S:85,ECP_P:85,ECP_S:85,CP_P:85,CP_S:85},rm:'Semua 85 (sensor)'}];
 const HV={v:'MBP 135',g:'all',s:'all',r:'3m',msg:''};
 const SENS_KEY={'Teguh':'TEGUH','Tulus':'TULUS','MBP3211':'MBP3211','HBI 02':'HBI02','FOTB 03':'FOTB 03'};
 const PIC={'MBP 3225':{eng:'ME PORT',rpm:1642,at:Date.now()-5.5*36e5,pending:true},'Teguh':{eng:'ME STBD',rpm:1618,at:Date.now()-2*36e5,pending:true}};
@@ -744,12 +772,13 @@ function openSensor(n){const k=SENS_KEY[n];
   S.noData='';S.vessel=k;S.mode='single';S.page='sensor';
   S.params=availKeys().filter(x=>!PARAMS[x].vib);S.vis=null;S.tab='latest';S.pmode='latest';
   renderNav();render()}
-const fleetNow=()=>{const cal=VHI.st==='calib'&&VHI.trip<2,c=vhiCalc('TB',VHI.sg);return FLEET.map(([n,g,s,rm])=>n==='MBP3211'?{n,g,s:cal?-1:c.none?0:c.fin,rm:cal?`Under calibration (trip ${VHI.trip}/2)`:rm}:{n,g,s,rm})};
+const fleetNow=()=>FLEET.map(f=>{if(f.fx!==undefined)return{n:f.n,g:f.g,s:f.fx,rm:f.rm};
+  const c=vhiCalc(f.t,1,f.sc),cal=f.st==='calib'&&(f.trip||0)<2;return{n:f.n,g:f.g,t:f.t,c,st:f.st,s:cal?-1:c.none?0:c.fin,rm:f.rm}});
 const scCol=s=>s>=80?'var(--good)':s>=60?'var(--warn)':'var(--bad)';
 const scTxt=s=>s>=80?'GOOD CONDITION':s>=60?'NEED ATTENTION':'BREAKDOWN';
+const EQL={ME_P:'Main Engine Port',ME_S:'Main Engine STBD',GB_P:'Gearbox Port',GB_S:'Gearbox STBD',TS_P:'Tailshaft Port',TS_S:'Tailshaft STBD',AE_P:'Auxiliary Engine Port',AE_S:'Auxiliary Engine STBD',SG:'Steering Gear',SG1:'Steering Gear 1',SG2:'Steering Gear 2',ECP_P:'Engine Cargo Pump Port',ECP_S:'Engine Cargo Pump STBD',CP_P:'Cargo Pump Port',CP_S:'Cargo Pump STBD'};
 function equipScores(v){
-  if(v.n==='MBP3211'&&!(VHI.st==='calib'&&VHI.trip<2)){const c=vhiCalc('TB',VHI.sg),m={};c.all.forEach(u=>m[u.id]=u.has?u.s:null);
-    return[['Main Engine Port',m.ME_P],['Main Engine STBD',m.ME_S],['Gearbox Port',m.GB_P],['Gearbox STBD',m.GB_S],['Tailshaft Port',m.TS_P],['Tailshaft STBD',m.TS_S],['Auxiliary Engine Port',m.AE_P],['Auxiliary Engine STBD',m.AE_S],['Steering Gear',m.SG??m.SG1],['GPS',100]]}
+  if(v.c&&!v.c.none){const r=v.c.all.map(u=>[EQL[u.id],u.has?u.s:null]);if(v.t==='TB')r.push(['GPS',v.c.avg]);return r}
   const s=Math.max(0,v.s);return['Main Engine Port','Main Engine STBD','Gearbox Port','Gearbox STBD','Tailshaft Port','Tailshaft STBD','Auxiliary Engine Port','Auxiliary Engine STBD','Steering Gear','GPS'].map(n=>[n,s])}
 function trendSVG(v){
   const W=1000,H=210,L=40,R=20,T=14,B=26,n=HV.r==='1m'?5:HV.r==='3m'?13:12,step=HV.r==='1y'?30:7,base=Math.max(0,v.s);
@@ -763,7 +792,7 @@ function healthHTML(){
   const tabs='';
   const head=`<h2>Vessel Health Monitoring</h2><p class="sub">Fleet condition, equipment scoring and performance trend.</p>${tabs}`;
   const fl=fleetNow(),k=[['Total vessel in group',190,'units','var(--txt)'],['Good condition',162,'85%','var(--good)'],['Need attention',20,'11%','var(--warn)'],['Breakdown',8,'4%','var(--bad)']];
-  const rank=fl.filter(v=>(HV.g==='all'||v.g===HV.g)&&(HV.s==='all'||(HV.s==='yes')===bySensor(v.n))).sort((a,b)=>a.s-b.s),sel=fl.find(v=>v.n===HV.v)||fl[0],eq=equipScores(sel).filter(([n])=>!(sel.n==='Tulus'&&n==='Steering Gear')).map(([n,v])=>[n,v,bySensor(sel.n)]),pcE=PIC[sel.n]&&PIC[sel.n].pending?PIC[sel.n].eng:'';
+  const rank=fl.filter(v=>(HV.g==='all'||v.g===HV.g)&&(HV.s==='all'||(HV.s==='yes')===bySensor(v.n))).sort((a,b)=>(a.s<0?101:a.s)-(b.s<0?101:b.s)),sel=fl.find(v=>v.n===HV.v)||fl[0],eq=equipScores(sel).filter(([n])=>!(sel.n==='Tulus'&&n==='Steering Gear')).map(([n,v])=>[n,v,bySensor(sel.n)]),pcE=PIC[sel.n]&&PIC[sel.n].pending?PIC[sel.n].eng:'';
   const cal=sel.s<0,R=36,C=2*Math.PI*R,sc=Math.max(0,sel.s),calMsg=sel.s<0,dock=/dock/i.test(sel.rm)&&sel.s===0;
   const pillT=calMsg?'UNDER CALIBRATION':dock?'ON DOCKING':scTxt(sel.s),pc=calMsg?'s-warn':dock?'s-bad':condCls(sel.s>=80?'Good':sel.s>=60?'Need Attention':'Breakdown');
   const r1='style="padding:0"';
@@ -778,7 +807,7 @@ function healthHTML(){
        <text x="48" y="${cal?46:55}" text-anchor="middle" fill="${cal?'#fbbf24':'#e6edf7'}" font-size="${cal?10:26}" font-weight="700" font-family="Rajdhani,sans-serif">${cal?'UNDER':Math.round(sc)}</text>${cal?'<text x="48" y="58" text-anchor="middle" fill="#fbbf24" font-size="10" font-weight="700">CALIBRATION</text>':''}</svg>
       <div class="${bySensor(sel.n)?'hopen':''}" style="${bySensor(sel.n)?'cursor:pointer':''}" ${bySensor(sel.n)?'title="Lihat detail di menu Sensor"':''}><div style="font:700 1.15rem var(--f-display)"><span class="dot" style="background:${calMsg?'var(--warn)':dock?'var(--bad)':scCol(sel.s)}"></span> ${sel.n} <span class="mono" style="color:var(--muted);font-size:.7rem">${sel.g}</span></div>
        <div class="mono" style="color:var(--muted);font-size:.72rem;margin:6px 0">Posisi kapal sekarang: <b style="color:var(--blue)">—</b></div>
-       <div class="mono" style="color:var(--muted);font-size:.72rem;margin-bottom:8px">Steaming time: <b style="color:var(--warn)">— hrs</b></div><span class="pill ${pc}">${pillT}</span> ${srcPill(bySensor(sel.n))}${bySensor(sel.n)?' <span class="mono" style="color:var(--blue);font-size:.72rem;margin-left:8px">Lihat detail sensor →</span>':''}</div></div>
+       <div class="mono" style="color:var(--muted);font-size:.72rem;margin-bottom:8px">Steaming time: <b style="color:var(--warn)">— hrs</b></div><span class="pill ${pc}">${pillT}</span> ${sel.st==='new'?'<span class="pill s-blue">NEW BUILDING</span> ':''}${srcPill(bySensor(sel.n))}${bySensor(sel.n)?' <span class="mono" style="color:var(--blue);font-size:.72rem;margin-left:8px">Lihat detail sensor →</span>':''}</div></div>
      ${(()=>{const e=PIC[sel.n],lg=PICLOG.filter(x=>x.v===sel.n).slice(0,3);
       return(e&&e.pending?`<div style="border:1px solid var(--bad);background:#f43e3e14;border-radius:6px;padding:12px 14px;margin-bottom:14px"><div style="display:flex;justify-content:space-between;align-items:center;gap:10px"><div><div style="color:var(--bad);font:700 .85rem var(--f-display);letter-spacing:.06em">⚠ OVERSPEED · MENUNGGU PIC RESET</div>
         <div class="mono" style="color:var(--muted);font-size:.72rem;margin-top:5px;line-height:1.6">${e.eng} · ${e.rpm.toLocaleString()} rpm · ${fdt(e.at)}<br>Skor RPM terkunci <b style="color:var(--warn)">60%</b> sampai PIC reset</div></div><button class="btn hpic" style="background:var(--bad);border-color:var(--bad);color:#fff;white-space:nowrap">PIC Reset</button></div></div>`:'')
