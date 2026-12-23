@@ -1018,6 +1018,8 @@ function wireAdmin(){
     else{blob=new Blob([toCsv({head:H,rows:R})],{type:'text/csv'});name='thresholds_all_vessels.csv'}
     const r=await saveFile(name,blob);$('#admmsg').textContent=r==='saved'?'✓ '+name:'Dibatalkan.'}}
 
+/* contoh awal: Teguh ME PORT overspeed (RPM 1710 + OVSSD = 1) – 'Reset demo' mengembalikan ke normal */
+(()=>{const d=DATA.TEGUH;[['MEPORT_RPM',1710],['MEPORT_OVSSD',1]].forEach(([k,x])=>{DEMO0['TEGUH|'+k]=d[k].at(-1);d[k][d[k].length-1]=x})})();
 renderNav();render();
 addEventListener('resize',()=>{if(S.page==='sensor')drawTab()});
 </script>
