@@ -541,14 +541,14 @@ function drawTab(){
       const d=DATA[v],up=fdt(lt),keys=vkeys(v);
       const driverOn=p=>{const dk=drvKey(v,p);return d[dk].at(-1)>=thrFor(v,dk).run};
       const tile=p=>{const m=PARAMS[p],val=d[p].at(-1),[l,c,col]=status(val,p,driverOn(p),v);
-        return `<div class="m" title="${p}"><span class="mk">${m.code}</span><span class="ml">${m.desc}</span><span class="mv">${S.demoEd?`<input class="mve" type="number" step="any" data-v="${v}" data-p="${p}" value="${+val.toFixed(m.dec)}">`:`<b style="${c==='s-off'||l==='—'?'':'color:'+col}">${fnum(val,m.dec)}</b>`}<small>${m.u}</small></span></div>`};
+        return `<div class="m" title="${p}"><span class="mk">${m.code}</span><span class="ml">${m.desc}</span><span class="mv">${S.demoEd?`<input class="mve" type="number" step="any" data-v="${v}" data-p="${p}" value="${+val.toFixed(m.dec)}" style="${c==='s-off'||l==='—'?'':'color:'+col+';border-color:'+col}">`:`<b style="${c==='s-off'||l==='—'?'':'color:'+col}">${fnum(val,m.dec)}</b>`}<small>${m.u}</small></span></div>`};
       const card=(eq,pos)=>{const ks=keys.filter(k=>PARAMS[k].eq===eq&&PARAMS[k].pos===pos),core=ks.filter(k=>!PARAMS[k].vib),vib=ks.filter(k=>PARAMS[k].vib),on=driverOn(ks[0]),
           code=eq==='SG'?'SG':eq+'_'+pos,name=EQN[eq]+(pos!=='-'?' · '+pos:'');
         return `<div class="eq"><div class="eqh"><span class="code">${code}</span><span class="en">${name}</span><span class="stb ${on?'run':''}"><i></i>${on?'RUNNING':'ENGINE STAND BY'}</span></div><div class="mg">${core.map(tile).join('')}</div>${vib.length?`<details class="vibd"><summary>Vibration (${vib.length} sensors)</summary><div class="mg">${vib.map(tile).join('')}</div></details>`:''}<div class="upd">Updated ${up} WITA</div></div>`};
       const sec=eq=>{const poss=[...new Set(keys.filter(k=>PARAMS[k].eq===eq).map(k=>PARAMS[k].pos))];if(!poss.length)return '';
         return `<div class="esec"><div class="et">${EQN[eq].toUpperCase()} <i>${eq}</i></div><div class="eg ${eq==='TS'||eq==='SG'?'g':''}" style="grid-template-columns:repeat(${poss.length>1?2:1},minmax(0,1fr))">${poss.map(pp=>card(eq,pp)).join('')}</div></div>`};
       return `<div class="vcard"><div class="vhead"><span class="vb">${v.slice(0,2)}</span><b>${v}</b><span class="lp">Last packet: ${up} WITA</span></div>${EQORDER.map(sec).join('')}</div>`}).join('');
-    if(S.demoEd){T.innerHTML=`<div class="demobar"><span>MODE EDIT DEMO — ubah angka sensor lalu tekan Enter / klik di luar. Warna status ikut berubah. Bukan bagian dari desain, hanya untuk demo.</span><button class="btn" id="demorst">Reset angka</button></div>`+T.innerHTML;
+    if(S.demoEd){T.innerHTML=`<div class="demobar"><span>MODE EDIT DEMO — ubah angka sensor lalu tekan Enter / klik di luar. Otomatis tersimpan: warna status ikut berubah dan skor kapal di Vessel Health ikut dihitung ulang. Bukan bagian dari desain, hanya untuk demo.</span><button class="btn" id="demorst">Reset angka</button></div>`+T.innerHTML;
       T.querySelectorAll('.mve').forEach(i=>i.onchange=()=>{const x=parseFloat(i.value),a=DATA[i.dataset.v][i.dataset.p];if(isNaN(x))return;const k=i.dataset.v+'|'+i.dataset.p;if(!(k in DEMO0))DEMO0[k]=a.at(-1);a[a.length-1]=x;drawTab()});
       $('#demorst').onclick=()=>{Object.keys(DEMO0).forEach(k=>{const[v,p]=k.split('|');DATA[v][p][DATA[v][p].length-1]=DEMO0[k]});for(const k in DEMO0)delete DEMO0[k];drawTab()}}
   }
@@ -795,8 +795,20 @@ function openSensor(n){const k=SENS_KEY[n];
   S.noData='';S.vessel=k;S.mode='single';S.page='sensor';
   S.params=availKeys().filter(x=>!PARAMS[x].vib);S.vis=null;S.tab='latest';S.pmode='latest';
   renderNav();render()}
+/* Demo: angka sensor yang diedit → skor equipment (worst parameter) → VHI */
+function sensorOverlay(f){const v=SENS_KEY[f.n];if(!v||!DATA[v])return null;const ed=new Set(Object.keys(DEMO0).filter(k=>k.startsWith(v+'|')).map(k=>k.split('|')[1]));if(!ed.size)return null;
+  const unit=k=>{const m=PARAMS[k],ps=m.pos==='PORT'?'_P':m.pos==='STBD'?'_S':'';if(f.t==='FOTB'&&m.eq==='ECP')return(m.code==='TEMP'?'CP':'ECP')+ps;return m.eq==='SG'?'SG':m.eq+ps};
+  const U={};vkeys(v).filter(isRow).forEach(k=>{if(!PARAMS[k]||!f.sc||PARAMS[k].eq==='GPS')return;const u=unit(k);if(f.sc[u]===undefined)return;(U[u]=U[u]||[]).push(k)});
+  const out={sc:{},why:[]};
+  Object.keys(U).forEach(u=>{if(!U[u].some(k=>ed.has(k)))return;let w=90;
+    U[u].forEach(k=>{const d=DATA[v],dk=drvKey(v,k),on=d[dk].at(-1)>=thrFor(v,dk).run,val=d[k].at(-1),[l]=status(val,k,on,v);if(l!=='CRITICAL'&&l!=='NEED ATTENTION')return;
+      const c=thrFor(v,k),bd=l==='CRITICAL',m=PARAMS[k];w=Math.min(w,bd?40:70);
+      const lim=(c.hiS!=null&&val>=c.hiS)?'High Shutdown '+c.hiS:(c.loS!=null&&val<=c.loS)?'Low Shutdown '+c.loS:(c.hiW!=null&&val>=c.hiW)?'High Warn '+c.hiW:'Low Warn '+c.loW;
+      out.why.push({u:EQN[m.eq]+(m.pos!=='-'?' '+m.pos:''),p:m.desc,v:fnum(val,m.dec)+' '+m.u,l:lim+' '+m.u,st:bd?'Breakdown':'Need Attention'})});
+    out.sc[u]=w});
+  return out}
 const fleetNow=()=>FLEET.map(f=>{if(f.fx!==undefined)return{n:f.n,g:f.g,s:f.fx,rm:f.rm};
-  let sc=f.sc,why=f.why;const cs=bySensor(f.n)&&CASES[f.t]&&CASES[f.t][HV.cs[f.n]];if(cs){sc={...sc,...cs.sc};why=cs.why}const pe=PIC[f.n];if(pe&&pe.pending&&f.t==='TB'){const id=pe.eng==='ME PORT'?'ME_P':'ME_S';if(sc[id]>79)sc={...sc,[id]:79}} /* overspeed menunggu PIC reset: RPM 60% → ME maks. Need Attention */
+  let sc=f.sc,why=f.why;const so=sensorOverlay(f),cs=!so&&bySensor(f.n)&&CASES[f.t]&&CASES[f.t][HV.cs[f.n]];if(cs){sc={...sc,...cs.sc};why=cs.why}if(so){sc={...sc,...so.sc};why=so.why.length?so.why:undefined}const pe=PIC[f.n];if(pe&&pe.pending&&f.t==='TB'){const id=pe.eng==='ME PORT'?'ME_P':'ME_S';if(sc[id]>79)sc={...sc,[id]:79}} /* overspeed menunggu PIC reset: RPM 60% → ME maks. Need Attention */
   const c=vhiCalc(f.t,1,sc),cal=f.st==='calib'&&(f.trip||0)<2;return{n:f.n,g:f.g,t:f.t,c,st:f.st,why,s:cal?-1:c.none?0:c.fin,rm:f.rm}});
 const scCol=s=>s>=80?'var(--good)':s>=60?'var(--warn)':'var(--bad)';
 const scTxt=s=>s>=80?'GOOD CONDITION':s>=60?'NEED ATTENTION':'BREAKDOWN';
