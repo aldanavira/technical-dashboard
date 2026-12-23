@@ -925,14 +925,43 @@ function adminHTML(){
     <label class="f fld">Salin dari<select id="admcp"><option value="">Pilih kapal…</option>${Object.keys(VESSELS).filter(x=>x!==v).map(x=>`<option>${x}</option>`).join('')}</select></label>
   </div></div>
   ${tplAll?`<div class="admwarn">Sheet <b>${v}</b> di Excel belum berisi batas. Nilai di bawah <b>disalin dari TEGUH sebagai TEMPLATE</b> (belum diverifikasi ke manual mesin ${VESSELS[v].me||''}). Ubah di sini lalu Save.</div>`:TPL[v].size?`<div class="admwarn">${TPL[v].size} parameter belum ada di sheet ${v}; dilengkapi dari TEGUH (ditandai <b>TEMPLATE</b>).</div>`:''}
-  <div class="admbar"><button class="btn pri" id="admsave" ${AD.dirty?'':'disabled'}>Save changes</button><button class="btn" id="admdis" ${AD.dirty?'':'disabled'}>Discard</button><button class="btn" id="admreset">Reset ke Excel</button><span class="sp"></span>
-   <button class="btn" id="admxl">Export Excel</button><button class="btn" id="admjs">Export JSON</button><button class="btn" id="admim">Import JSON</button><input type="file" id="admfile" accept=".json" style="display:none"></div>
+  <div class="admbar"><button class="btn pri" id="admsave" title="Simpan perubahan batas kapal ini ke browser; langsung dipakai di Sensor Monitoring" ${AD.dirty?'':'disabled'}>Save changes</button><button class="btn" id="admdis" title="Buang perubahan yang belum disimpan, kembali ke nilai tersimpan terakhir" ${AD.dirty?'':'disabled'}>Discard</button><button class="btn" id="admreset" title="Kembalikan semua batas kapal ini ke nilai awal dari file Excel Vessel_Health_Parameter_Explained">Reset ke Excel</button><span class="sp"></span>
+   <button class="btn" id="admxl">Export Excel</button><button class="btn" id="admjs">Export JSON</button><button class="btn pri" id="admim" title="Import batas dari file Excel (.xlsx), CSV atau JSON, dengan preview">Import</button><input type="file" id="admfile" accept=".xlsx,.xls,.csv,.json" style="display:none"></div>
   <div class="admmsg" id="admmsg">${AD.dirty?'Ada perubahan yang belum disimpan.':AD.msg||'Sel kuning = diubah dari nilai Excel. Sel merah = urutan batas tidak naik.'}</div>
   <div class="adm" style="margin-top:8px"><table><tr><th>Parameter</th><th>Unit</th><th title="RPM ≥ nilai ini = mesin dianggap running">Running ≥</th>${TH_F.map(f=>`<th>${f[1]}</th>`).join('')}</tr>${body}</table></div>`}
 function adSave(){TH[AD.v]=clone(AD.draft);const ok=persistTH();AD.dirty=false;AD.msg=ok?'✓ Tersimpan di browser ini ('+new Date().toLocaleTimeString('id-ID')+'). Terpakai di Sensor Monitoring.':'Diterapkan, tetapi penyimpanan browser tidak tersedia (hilang saat halaman ditutup).';render()}
 function adXlRows(){const H=['No','Vessel','Equipment','Parameter','Satuan','Running ≥',...TH_F.map(f=>f[1]),'Sumber'];let n=0;const R=[];
   Object.keys(TH).forEach(v=>adRowsOf(v).forEach(k=>{const i=kinfo(k),t=TH[v][k];R.push([++n,v,(EQN[i.eq]||i.eq)+(i.pos!=='-'?' '+i.pos:''),i.code,i.u,t.run==null?'':t.run,...TH_F.map(f=>t[f[0]]==null?'':t[f[0]]),TPL[v].has(k)?'Template TEGUH':JSON.stringify(t)===JSON.stringify(TH0[v][k])?'Excel':'Admin'])}));return{H,R}}
 function adRowsOf(v){const sv=AD.draft,sd=AD.dv;const keys=Object.keys(TH[v]);const ei=k=>EQORDER.indexOf(kinfo(k).eq);return keys.sort((a,b)=>{const A=kinfo(a),B=kinfo(b);return ei(a)-ei(b)||(A.pos==='STBD')-(B.pos==='STBD')||PORD.indexOf(A.code)-PORD.indexOf(B.code)})}
+/* Import batas: .xlsx / .csv (format sama dengan Export Excel) atau .json (format Export JSON). Ada preview sebelum diterapkan. */
+function adParseRows(rows){const res={chg:{},n:0,same:0,skip:[],bad:[]};if(!rows.length)return res;
+  const hi=rows.findIndex(r=>r&&r.includes('Vessel')&&r.includes('Parameter'));if(hi<0){res.bad.push('Header tidak ditemukan (butuh kolom Vessel, Equipment, Parameter).');return res}
+  const H=rows[hi].map(x=>String(x==null?'':x).trim()),ix=n=>H.indexOf(n),iV=ix('Vessel'),iE=ix('Equipment'),iP=ix('Parameter'),iR=H.findIndex(h=>h.startsWith('Running'));
+  const fi=TH_F.map(f=>H.indexOf(f[1]));if(fi.some(x=>x<0)){res.bad.push('Kolom batas tidak lengkap: '+TH_F.filter((f,k)=>fi[k]<0).map(f=>f[1]).join(', '));return res}
+  const map={};Object.keys(TH).forEach(v=>Object.keys(TH[v]).forEach(k=>{const q=kinfo(k);map[v+'|'+((EQN[q.eq]||q.eq)+(q.pos!=='-'?' '+q.pos:''))+'|'+q.code]=k}));
+  rows.slice(hi+1).forEach((r,ri)=>{if(!r||!r[iV])return;const v=String(r[iV]).trim(),k=map[v+'|'+String(r[iE]).trim()+'|'+String(r[iP]).trim()],ln=hi+ri+2;
+    if(!TH[v]){res.skip.push('Baris '+ln+': kapal "'+v+'" tidak dikenal');return}if(!k){res.skip.push('Baris '+ln+': '+r[iE]+' '+r[iP]+' tidak ada di '+v);return}
+    const t={},num=x=>{if(x===''||x==null)return null;const n=parseFloat(String(x).replace(',','.'));return isNaN(n)?NaN:n};let ok=true;
+    TH_F.forEach((f,q)=>{const n=num(r[fi[q]]);if(n===null)return;if(isNaN(n)){ok=false;return}t[f[0]]=n});
+    if(iR>=0){const n=num(r[iR]);if(n!=null&&!isNaN(n))t.run=n}
+    if(!ok){res.bad.push('Baris '+ln+': ada nilai bukan angka ('+v+' · '+r[iP]+')');return}
+    if(!adCheck(t,k))res.bad.push('Baris '+ln+': urutan batas tidak naik ('+v+' · '+r[iP]+') — tetap diimport, mohon dicek');
+    res.n++;if(JSON.stringify(t)===JSON.stringify(TH[v][k]))res.same++;else{(res.chg[v]=res.chg[v]||{})[k]=t}});
+  return res}
+function adParseJson(o){const res={chg:{},n:0,same:0,skip:[],bad:[]};Object.keys(o).forEach(v=>{if(!TH[v]){res.skip.push('Kapal "'+v+'" tidak dikenal');return}Object.keys(o[v]).forEach(k=>{if(!TH[v][k]){res.skip.push(v+' · '+k+' tidak ada');return}res.n++;if(JSON.stringify(o[v][k])===JSON.stringify(TH[v][k]))res.same++;else(res.chg[v]=res.chg[v]||{})[k]=o[v][k]})});return res}
+async function adImport(f){const msg=$('#admmsg');let res;
+  try{const nm=f.name.toLowerCase();
+    if(nm.endsWith('.json'))res=adParseJson(JSON.parse(await f.text()));
+    else{if(typeof XLSX==='undefined')throw new Error('Library Excel tidak termuat, gunakan CSV atau JSON');const wb=XLSX.read(await f.arrayBuffer(),{type:'array'});const ws=wb.Sheets[wb.SheetNames.find(n=>/threshold/i.test(n))||wb.SheetNames[0]];res=adParseRows(XLSX.utils.sheet_to_json(ws,{header:1,defval:''}))}
+  }catch(er){msg.textContent='Gagal import: '+er.message;return}
+  const nchg=Object.values(res.chg).reduce((a,o)=>a+Object.keys(o).length,0);
+  const m=document.createElement('div');m.className='modal';m.id='immodal';
+  const li=(a,c)=>a.length?`<div style="margin-top:8px;font-size:.74rem;color:${c}">${a.slice(0,6).map(x=>'• '+hexEsc(x)).join('<br>')}${a.length>6?'<br>… +'+(a.length-6)+' lainnya':''}</div>`:'';
+  m.innerHTML=`<div class="box"><h3>Import batas · ${hexEsc(f.name)}</h3><p class="sub" style="margin-bottom:10px">Preview sebelum diterapkan. Format Excel/CSV sama dengan hasil <b>Export Excel</b>; JSON sama dengan <b>Export JSON</b>.</p>
+   <div class="mono" style="font-size:.78rem;line-height:1.8">Baris terbaca: <b>${res.n}</b><br>Berubah: <b style="color:var(--warn)">${nchg}</b> parameter di ${Object.keys(res.chg).length} kapal${Object.keys(res.chg).length?' ('+Object.keys(res.chg).join(', ')+')':''}<br>Sama dengan data sekarang: <b>${res.same}</b><br>Dilewati: <b style="color:${res.skip.length?'var(--bad)':'var(--muted)'}">${res.skip.length}</b></div>${li(res.skip,'var(--bad)')}${li(res.bad,'var(--warn)')}
+   <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:14px"><button class="btn" id="imx">Batal</button><button class="btn pri" id="imgo" ${nchg?'':'disabled'}>Terapkan ${nchg} perubahan</button></div></div>`;
+  document.body.appendChild(m);$('#imx').onclick=()=>m.remove();
+  $('#imgo').onclick=()=>{Object.keys(res.chg).forEach(v=>Object.keys(res.chg[v]).forEach(k=>{TH[v][k]=res.chg[v][k]}));persistTH();AD.draft=null;AD.dirty=false;AD.msg='✓ Import '+f.name+': '+nchg+' parameter diperbarui dan disimpan.';m.remove();render()}}
 function wireAdmin(){
   $('#admv').onchange=e=>{if(AD.dirty&&!confirm('Perubahan belum disimpan akan dibuang. Lanjut?')){e.target.value=AD.v;return}AD.v=e.target.value;AD.draft=null;render()};
   $('#admcp').onchange=e=>{const f=e.target.value;if(!f)return;if(!confirm('Salin semua batas dari '+f+' ke '+AD.v+'? (belum disimpan)'))return e.target.value='';
@@ -945,7 +974,7 @@ function wireAdmin(){
   $('#admreset').onclick=()=>{if(!confirm('Kembalikan semua batas '+AD.v+' ke nilai Excel/template?'))return;TH[AD.v]=clone(TH0[AD.v]);persistTH();AD.draft=null;AD.dirty=false;AD.msg='Dikembalikan ke nilai Excel.';render()};
   $('#admjs').onclick=async()=>{const r=await saveFile('thresholds_'+new Date().toISOString().slice(0,10)+'.json',new Blob([JSON.stringify(TH,null,1)],{type:'application/json'}));$('#admmsg').textContent=r==='saved'?'✓ JSON diexport.':'Dibatalkan.'};
   $('#admim').onclick=()=>$('#admfile').click();
-  $('#admfile').onchange=async e=>{const f=e.target.files[0];if(!f)return;try{const o=JSON.parse(await f.text());Object.keys(o).forEach(v=>{if(TH[v])Object.keys(o[v]).forEach(k=>{if(TH[v][k])TH[v][k]=o[v][k]})});persistTH();AD.draft=null;AD.msg='✓ JSON diimport dan disimpan.';render()}catch(er){$('#admmsg').textContent='Gagal import: '+er.message}};
+  $('#admfile').onchange=e=>{const f=e.target.files[0];e.target.value='';if(f)adImport(f)};
   $('#admxl').onclick=async()=>{const{H,R}=adXlRows();let blob,name;
     if(typeof XLSX!=='undefined'){const wb=XLSX.utils.book_new(),ws=XLSX.utils.aoa_to_sheet([H,...R]);ws['!cols']=H.map((h,i)=>({wch:i===2?22:i===3?12:13}));XLSX.utils.book_append_sheet(wb,ws,'Thresholds');blob=new Blob([XLSX.write(wb,{bookType:'xlsx',type:'array'})],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'});name='thresholds_all_vessels.xlsx'}
     else{blob=new Blob([toCsv({head:H,rows:R})],{type:'text/csv'});name='thresholds_all_vessels.csv'}
