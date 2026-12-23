@@ -889,19 +889,7 @@ function vhiHTML(c){
    <tr><td colspan="6"><b>VHS</b> <span style="color:var(--muted);font-size:.8rem">(Good: rata-rata tertimbang 80–100 · Need Attention: 79 − 19 × D · Breakdown: 59 − 59 × D, D = Σ(W × d) ÷ ΣW)</span></td><td class="n" style="color:${col};font-size:1.1rem"><b>${cal?'–':f2(c.fin)}</b></td><td>${pill(c.vc)}</td></tr>`}</table></div>
   <div class="sect">2. Tabel penalti d <span style="text-transform:none;letter-spacing:0">(interpolasi linear antar titik skor)</span></div><div class="tbl" style="max-height:none;margin-bottom:18px"><table><tr>${th('Kategori kapal')}${['Good @100','Good @80','NA @79','NA @60','BD @59','BD @0'].map(thn).join('')}</tr>
    ${[['Need Attention','NA'],['Breakdown','BD']].map(([n,k])=>`<tr><td><b>${n}</b></td>${VHI_PEN[k].map(v=>`<td class="n">${f2(v)}</td>`).join('')}</tr>`).join('')}</table></div>
-  <details class="card"><summary style="cursor:pointer;font-weight:700">Aturan kondisi kapal &amp; keputusan meeting</summary><ul style="color:var(--muted);line-height:1.7;margin:10px 0 0">
-   ${tb?`<li><b>Breakdown:</b> ME PORT/STBD, Gearbox PORT/STBD atau Steering Gear breakdown (kapal 2 motor SG: <i>semua</i> motor), atau <i>kedua</i> AE breakdown.</li>
-   <li><b>Need Attention:</b> ada equipment Need Attention, atau satu AE breakdown, atau suhu TS melewati High Warn.</li>`:`<li><b>Breakdown:</b> ECP atau Cargo Pump PORT/STBD breakdown, atau <i>kedua</i> AE breakdown.</li><li><b>Need Attention:</b> ada equipment Need Attention, atau satu AE breakdown.</li>`}
-   <li><b>Tailshaft:</b> tidak pernah Breakdown. Batas Breakdown hanya disimpan sebagai data; perhitungan maksimal Need Attention (belum terhubung ke safety device).</li>
-   <li><b>Timer AE:</b> “1 AE tidak bisa dipakai &gt; N jam” → Need Attention. Nilai N adalah variabel backend (akan diatur di Admin).</li>
-   <li><b>Equipment tanpa data</b> (sensor mati / kapal tanpa SG): tidak dihitung ke VHS dan tidak ditampilkan.</li>
-   <li><b>Hull &amp; structural:</b> hanya untuk barge. VHS TB dan FOTB murni machinery condition.</li>
-   <li><b>Kalibrasi:</b> 1 trip = First Arrival (FA) di POL sampai FA berikutnya di POD (by system, mungkin dari status with / empty cargo). Sebelum 2 trip selesai tampil <b>Under calibration</b>. Bila tidak ada pergerakan 3 hari setelah trip A (with cargo) dan B (empty cargo), data trip A menjadi main snapshot.</li>
-   <li><b>New building:</b> pelayaran dari dockyard ke BJM/Palembang langsung dihitung dengan status New building.</li>
-   <li><b>Snapshot saat last category Need Attention:</b> RPM lebih tinggi → ambil; RPM sama → ambil (membaik atau memburuk); RPM lebih rendah → ambil hanya bila parameter membaik.</li>
-   <li><b>Overspeed:</b> skor RPM terkunci 60% tanpa batas waktu sampai PIC reset di L3 (tab utama Vessel Monitoring, card kapal).</li>
-   <li><b>Bobot parameter dalam equipment</b> (final per tipe kapal): ME — RPM 5%, WT 35%, OP 35%, RH 20%, BT 5%; AE — RPM 35%, WT 25%, OP 25%, RH 10%, BT 5%. β = 0,7 untuk semua. Batas per kapal &amp; mesin diatur di Admin · Thresholds.</li>
-   ${tb&&VHI.sg===2?'<li><b>SG 2 motor:</b> bobot 0,05 + 0,05 adalah asumsi sementara (total SG tetap 0,10) — menunggu konfirmasi.</li>':''}</ul></details>`;
+`;
 }
 function wireHealth(){
   const t=$('#htabs');if(t)t.onclick=e=>{const h=e.target.dataset.h;if(h){S.htab=h;render()}};
