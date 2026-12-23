@@ -802,16 +802,41 @@ function openSensor(n){const k=SENS_KEY[n];
   S.params=availKeys().filter(x=>!PARAMS[x].vib);S.vis=null;S.tab='latest';S.pmode='latest';
   renderNav();render()}
 /* Demo: angka sensor yang diedit → skor equipment (worst parameter) → VHI */
+/* ── Skor equipment dari nilai parameter (rumus kalkulator Excel · ME/AE/ECP, GB, TS, SG, CP) ── */
+const SC_W={ME:{RPM:.05,WT:.35,OP:.35,RH:.20,BT:.05},ECP:{RPM:.05,WT:.35,OP:.35,RH:.20,BT:.05},AE:{RPM:.35,WT:.25,OP:.25,RH:.10,BT:.05}};
+function lerp(pts,x){pts=pts.filter(q=>q[0]!=null).sort((a,b)=>a[0]-b[0]);if(!pts.length)return null;if(x<=pts[0][0])return pts[0][1];const n=pts.length-1;if(x>=pts[n][0])return pts[n][1];
+  for(let i=0;i<n;i++)if(x<=pts[i+1][0])return pts[i][1]+(pts[i+1][1]-pts[i][1])*(x-pts[i][0])/(pts[i+1][0]-pts[i][0])}
+const curHi=(t,x)=>lerp([[t.highStart,100],[t.highWarn,80],[t.highShut,60],[t.highEnd,0]],x);
+const curLo=(t,x)=>lerp([[t.lowStart,100],[t.lowWarn,80],[t.lowShut,60],[t.lowEnd,0]],x);
+/* campuran band: kategori dari parameter terburuk, posisi = β·posisi terburuk + (1−β)·posisi mesin */
+function bandBlend(list,beta=.7){const U=list.filter(q=>q.s!=null);if(!U.length)return null;if(U.length===1)return U[0].s;
+  const sw=U.reduce((a,q)=>a+q.w,0),wsum=U.reduce((a,q)=>a+q.w*q.s,0)/sw,worst=Math.min(...U.map(q=>q.s)),[lo,hi]=worst<60?[0,60]:worst<=80?[60,80]:[80,100];
+  const pw=(worst-lo)/(hi-lo),pe=(wsum-lo)/(100-lo);return lo+(hi-lo)*(beta*pw+(1-beta)*pe)}
+function unitScore(v,u,keys,f){ /* → {s,why[]} atau null bila titik data tidak dihitung */
+  const d=DATA[v],val=k=>d[k].at(-1),by=c=>keys.find(k=>PARAMS[k].code===c),th=k=>(TH[v]&&TH[v][k])||{},m0=PARAMS[keys[0]],eq=m0.eq,why=[],ud=EQN[eq]+(m0.pos&&m0.pos!=='-'?' '+m0.pos:'');
+  const add=(k,s,txt)=>{if(s<=80)why.push({u:ud,p:PARAMS[k].desc,v:fnum(val(k),PARAMS[k].dec)+' '+PARAMS[k].u,l:txt,st:s<60?'Breakdown':'Need Attention'})};
+  if((eq==='ME'||eq==='AE'||eq==='ECP')&&!/^CP/.test(u)){
+    const kr=by('RPM'),r=val(kr),t=th(kr),ov=by('OVSSD')&&val(by('OVSSD'))>=1,crank=by('ST')&&val(by('ST'))===4,lo=t.run,hi=t.highShut;
+    const running=r>=lo&&(hi==null||r<=hi);
+    if(!ov&&!crank&&!running)return null; /* bukan titik data berjalan → skor sebelumnya tetap */
+    const P=[],W=SC_W[eq];
+    P.push({w:W.RPM,s:ov||crank?0:100});if(ov||crank)why.push({u:ud,p:'Engine Speed',v:fnum(r,0)+' rpm',l:ov?'OVSSD aktif → skor RPM 0%':'Crank rest (ST 4) → skor RPM 0%',st:'Breakdown'});
+    [['WT',(t,x)=>curHi(t,x)],['OP',(t,x)=>curLo(t,x)]].forEach(([c,fn])=>{const k=by(c);if(!k)return;const sc=fn(th(k),val(k));if(sc==null)return;P.push({w:W[c],s:sc});add(k,sc,c==='WT'?'Batas WT (80→100, 90→80, 95→60)':'Batas OP (3→100, 2→80, 1,5→60)')});
+    const kh=by('RH');if(kh){const tt=th(kh),iv=tt.highShut||tt.highWarn;if(iv){const sc=val(kh)>iv?60:100-20*val(kh)/iv;P.push({w:W.RH,s:sc});add(kh,sc,'Melewati interval overhaul '+iv)}}
+    const kb=by('BT');if(kb){const tt=th(kb),x=val(kb);if(tt.normal!=null){const sc=(tt.highWarn!=null&&x>=tt.highWarn)||(tt.lowWarn!=null&&x<=tt.lowWarn)?60:(tt.highStart!=null&&x>=tt.highStart)||(tt.lowStart!=null&&x<=tt.lowStart)?80:100;P.push({w:W.BT,s:sc});add(kb,sc,'Tegangan baterai di luar normal '+tt.normal+' V')}}
+    return{s:bandBlend(P),why}}
+  const drv=k=>drvKey(v,k),dOn=k=>{const dk=drv(k),t=thrFor(v,dk);return DATA[v][dk].at(-1)>=t.run&&(t.hiS==null||DATA[v][dk].at(-1)<=t.hiS)};
+  if(eq==='GB'){const k=by('LOP');if(!k||!dOn(k))return null;const sc=curLo(th(k),val(k));if(sc==null)return null;add(k,sc,'Batas LOP');return{s:sc,why}}
+  if(eq==='TS'){const k=by('TEMP');if(!k)return null;const sc=curHi(th(k),val(k));if(sc==null)return null;add(k,sc,'Batas suhu stern tube');return{s:Math.max(60,sc),why}}
+  if(eq==='SG'){const ks=['IA','IB','IC'].map(by).filter(k=>k&&val(k)>0);if(!ks.length)return null;
+    const P=ks.map(k=>{const t=th(k),x=val(k),sc=(t.lowShut!=null&&x<=t.lowShut)||(t.highShut!=null&&x>=t.highShut)?0:(t.lowWarn!=null&&x<=t.lowWarn)||(t.highWarn!=null&&x>=t.highWarn)?60:100;add(k,sc,'Arus fasa di luar normal ±5%');return{w:1,s:sc}});return{s:bandBlend(P),why}}
+  if(/^CP/.test(u)){const k=keys.find(q=>PARAMS[q].code==='TEMP');if(!k||!dOn(k))return null;const sc=curHi(th(k),val(k));if(sc==null)return null;add(k,sc,'Batas suhu cargo pump');return{s:sc,why}}
+  return null}
 function sensorOverlay(f){const v=SENS_KEY[f.n];if(!v||!DATA[v])return null;const ed=new Set(Object.keys(DEMO0).filter(k=>k.startsWith(v+'|')).map(k=>k.split('|')[1]));if(!ed.size)return null;
   const unit=k=>{const m=PARAMS[k],ps=m.pos==='PORT'?'_P':m.pos==='STBD'?'_S':'';if(f.t==='FOTB'&&m.eq==='ECP')return(m.code==='TEMP'?'CP':'ECP')+ps;return m.eq==='SG'?'SG':m.eq+ps};
   const U={};vkeys(v).filter(isRow).forEach(k=>{if(!PARAMS[k]||!f.sc||PARAMS[k].eq==='GPS')return;const u=unit(k);if(f.sc[u]===undefined)return;(U[u]=U[u]||[]).push(k)});
   const out={sc:{},why:[]};
-  Object.keys(U).forEach(u=>{if(!U[u].some(k=>ed.has(k)))return;let w=90;
-    U[u].forEach(k=>{const d=DATA[v],dk=drvKey(v,k),on=d[dk].at(-1)>=thrFor(v,dk).run,val=d[k].at(-1),[l]=status(val,k,on,v);if(l!=='CRITICAL'&&l!=='NEED ATTENTION')return;
-      const c=thrFor(v,k),bd=l==='CRITICAL',m=PARAMS[k];w=Math.min(w,bd?40:70);
-      const lim=(c.hiS!=null&&val>=c.hiS)?'High Shutdown '+c.hiS:(c.loS!=null&&val<=c.loS)?'Low Shutdown '+c.loS:(c.hiW!=null&&val>=c.hiW)?'High Warn '+c.hiW:'Low Warn '+c.loW;
-      out.why.push({u:EQN[m.eq]+(m.pos!=='-'?' '+m.pos:''),p:m.desc,v:fnum(val,m.dec)+' '+m.u,l:lim+' '+m.u,st:bd?'Breakdown':'Need Attention'})});
-    out.sc[u]=w});
+  Object.keys(U).forEach(u=>{if(!U[u].some(k=>ed.has(k)))return;const r=unitScore(v,u,U[u],f);if(!r||r.s==null)return;out.sc[u]=r.s;r.why.forEach(w=>out.why.push(w))});
   return out}
 const fleetNow=()=>FLEET.map(f=>{if(f.fx!==undefined)return{n:f.n,g:f.g,s:f.fx,rm:f.rm};
   let sc=f.sc,why=f.why;const so=sensorOverlay(f),cs=!so&&bySensor(f.n)&&CASES[f.t]&&CASES[f.t][HV.cs[f.n]];if(cs){sc={...sc,...cs.sc};why=cs.why}if(so){sc={...sc,...so.sc};why=so.why.length?so.why:undefined}const pe=PIC[f.n];if(pe&&pe.pending&&f.t==='TB'){const id=pe.eng==='ME PORT'?'ME_P':'ME_S';if(sc[id]>79)sc={...sc,[id]:79}} /* overspeed menunggu PIC reset: RPM 60% → ME maks. Need Attention */
