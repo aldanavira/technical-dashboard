@@ -825,8 +825,9 @@ function trendSVG(v){
    <polyline fill="none" stroke="#38bdf8" stroke-width="2" points="${pts.map((s,i)=>X(i)+','+Y(s)).join(' ')}"/>${pts.map((s,i)=>`<circle cx="${X(i)}" cy="${Y(s)}" r="${n>6?2.5:4}" fill="#38bdf8"/>`).join('')}
    ${lab.map((i,k)=>`<text x="${X(i)}" y="${H-6}" text-anchor="${k===0?'start':k===3?'end':'middle'}" fill="#8ea3c0" font-size="10" font-family="monospace">${fd(d(i))}</text>`).join('')}</svg>`}
 function healthHTML(){
-  const tabs='';
+  const tabs=`<div class="tabs" id="htabs">${[['over','Overview'],['vhi','VHS Calculation']].map(([k,l])=>`<button class="${S.htab===k?'on':''}" data-h="${k}">${l}</button>`).join('')}</div>`;
   const head=`<h2>Vessel Health Monitoring</h2><p class="sub">Fleet condition, equipment scoring and performance trend.</p>${tabs}`;
+  if(S.htab==='vhi')return head+vhiHTML(vhiCalc());
   const fl=fleetNow(),k=[['Total vessel in group',190,'units','var(--txt)'],['Good condition',162,'85%','var(--good)'],['Need attention',20,'11%','var(--warn)'],['Breakdown',8,'4%','var(--bad)']];
   const rank=fl.filter(v=>(HV.g==='all'||v.g===HV.g)&&(HV.s==='all'||(HV.s==='yes')===bySensor(v.n))).sort((a,b)=>(a.s<0?101:a.s)-(b.s<0?101:b.s)),sel=fl.find(v=>v.n===HV.v)||fl[0],eq=equipScores(sel).filter(([n])=>!(sel.n==='Tulus'&&n==='Steering Gear')).map(([n,v])=>[n,v,bySensor(sel.n)]),pcE=PIC[sel.n]&&PIC[sel.n].pending?PIC[sel.n].eng:'';
   const cal=sel.s<0,R=36,C=2*Math.PI*R,sc=Math.max(0,sel.s),calMsg=sel.s<0,dock=/dock/i.test(sel.rm)&&sel.s===0;
