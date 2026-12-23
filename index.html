@@ -721,7 +721,7 @@ const vhiShown=c=>VHI.st==='calib'&&VHI.trip<2?null:(c.none?undefined:c.fin);
 const stBadge=()=>VHI.st==='calib'&&VHI.trip<2?`<span class="pill s-warn">UNDER CALIBRATION · trip ${VHI.trip}/2</span>`:VHI.st==='new'?`<span class="pill s-blue">NEW BUILDING</span>`:'';
 
 const FLEET=[['Bungur','G1',0,'On Docking'],['MBP 1513','G2',0,'Docking ETC 22 NOV'],['Tahir','G2',0,'Docking Start 25/11/2026 ETC 30/12/2026'],['Tulus','G4',0,'Docking'],['MBP 8001','G7',0,'Docking'],['MBP 3225','G1',49,'Breakdown ME Port'],['MBP 2401','G3',58,'Demo: Breakdown AE STBD'],['MBP 2209','G2',62,'Demo: Pompa sea water cooling rusak'],['Pandai','G3',66,'Demo: AE PORT bocor'],['MBP 3238','G2',77,'Demo: Kebocoran gland packing tailshaft'],['MBP 3203','G3',77,'—'],['MBP 3215','G4',80,'N/A'],['LCT Bantu','G5',80,'—'],['Tempe','G4',80,'Demo: AE safety device'],['MBP 3240','G4',81,'Demo: Display engine control'],['MBP3211','G1',null,'Demo (dihitung dengan rumus VHS G5)'],['Teguh','G4',88,'—'],['HBI 02','G5',85,'—'],['FOTB 03','G5',85,'—'],['MBP 2805','G3',88,'—'],['MBP 135','G6',92,'—'],['HBI 03','G5',90,'—'],['HBI 05','G5',90,'—']];
-const HV={v:'MBP 135',g:'all',r:'3m',msg:''};
+const HV={v:'MBP 135',g:'all',s:'all',r:'3m',msg:''};
 const SENS_KEY={'Teguh':'TEGUH','Tulus':'TULUS','MBP3211':'MBP3211','HBI 02':'HBI02','FOTB 03':'FOTB 03'};
 const PIC={'MBP 3225':{eng:'ME PORT',rpm:1642,at:Date.now()-5.5*36e5,pending:true},'Teguh':{eng:'ME STBD',rpm:1618,at:Date.now()-2*36e5,pending:true}};
 const PICLOG=[{v:'Teguh',eng:'ME PORT',rpm:1631,at:Date.now()-9*864e5,by:'PIC Teguh (L3)',note:'Governor sudah dicek, overspeed karena load drop saat manuver.',done:Date.now()-9*864e5+36e5}];
@@ -763,12 +763,12 @@ function healthHTML(){
   const tabs='';
   const head=`<h2>Vessel Health Monitoring</h2><p class="sub">Fleet condition, equipment scoring and performance trend.</p>${tabs}`;
   const fl=fleetNow(),k=[['Total vessel in group',190,'units','var(--txt)'],['Good condition',162,'85%','var(--good)'],['Need attention',20,'11%','var(--warn)'],['Breakdown',8,'4%','var(--bad)']];
-  const rank=fl.filter(v=>HV.g==='all'||v.g===HV.g).sort((a,b)=>a.s-b.s),sel=fl.find(v=>v.n===HV.v)||fl[0],eq=equipScores(sel).filter(([n])=>!(sel.n==='Tulus'&&n==='Steering Gear')).map(([n,v])=>[n,v,bySensor(sel.n)]),pcE=PIC[sel.n]&&PIC[sel.n].pending?PIC[sel.n].eng:'';
+  const rank=fl.filter(v=>(HV.g==='all'||v.g===HV.g)&&(HV.s==='all'||(HV.s==='yes')===bySensor(v.n))).sort((a,b)=>a.s-b.s),sel=fl.find(v=>v.n===HV.v)||fl[0],eq=equipScores(sel).filter(([n])=>!(sel.n==='Tulus'&&n==='Steering Gear')).map(([n,v])=>[n,v,bySensor(sel.n)]),pcE=PIC[sel.n]&&PIC[sel.n].pending?PIC[sel.n].eng:'';
   const cal=sel.s<0,R=36,C=2*Math.PI*R,sc=Math.max(0,sel.s),calMsg=sel.s<0,dock=/dock/i.test(sel.rm)&&sel.s===0;
   const pillT=calMsg?'UNDER CALIBRATION':dock?'ON DOCKING':scTxt(sel.s),pc=calMsg?'s-warn':dock?'s-bad':condCls(sel.s>=80?'Good':sel.s>=60?'Need Attention':'Breakdown');
   const r1='style="padding:0"';
   return head+`<div class="grid g4" style="grid-template-columns:repeat(4,1fr) 1.1fr;margin-bottom:12px">${k.map(([l,v,s,c])=>`<div class="card"><div class="sect">${l}</div><span class="kpi" style="color:${c}">${v}<small>${s}</small></span></div>`).join('')}
-    <div class="card hl"><div class="sect" style="color:var(--blue)">Group filter</div><select id="hgrp" style="width:100%;margin-top:6px">${[['all','All Groups'],...[1,2,3,4,5,6,7].map(i=>['G'+i,'Group G'+i])].map(([v,l])=>`<option value="${v}" ${HV.g===v?'selected':''}>${l}</option>`).join('')}</select></div></div>
+    <div class="card hl"><div class="sect" style="color:var(--blue)">Group filter</div><select id="hgrp" style="width:100%;margin-top:6px">${[['all','All Groups'],...[1,2,3,4,5,6,7].map(i=>['G'+i,'Group G'+i])].map(([v,l])=>`<option value="${v}" ${HV.g===v?'selected':''}>${l}</option>`).join('')}</select><div class="sect" style="color:var(--blue);margin-top:8px">Vessel sensor</div><select id="hsen" style="width:100%;margin-top:6px">${[['all','All'],['yes','Yes (sensor)'],['no','No (manual)']].map(([v,l])=>`<option value="${v}" ${HV.s===v?'selected':''}>${l}</option>`).join('')}</select></div></div>
   <div class="card" style="display:flex;justify-content:space-between;padding:9px 14px;margin-bottom:14px"><span class="sect" style="margin:0">Last updated data <b style="color:var(--txt)">${fdt(Date.now())}</b></span><a class="sect" style="margin:0;color:var(--blue);cursor:pointer">Process history</a></div>
   <div style="display:grid;grid-template-columns:1fr 1.25fr;gap:14px;margin-bottom:14px;align-items:start">
    <div class="card"><div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px"><div class="sect" style="margin:0">Vessel health monitoring</div>
@@ -836,7 +836,7 @@ function vhiHTML(c){
 }
 function wireHealth(){
   const t=$('#htabs');if(t)t.onclick=e=>{const h=e.target.dataset.h;if(h){S.htab=h;render()}};
-  const hg=$('#hgrp');if(hg){hg.onchange=e=>{HV.g=e.target.value;render()};$('#hves').onchange=e=>{HV.v=e.target.value;render()};
+  const hg=$('#hgrp');if(hg){hg.onchange=e=>{HV.g=e.target.value;render()};$('#hsen').onchange=e=>{HV.s=e.target.value;render()};$('#hves').onchange=e=>{HV.v=e.target.value;render()};
     document.querySelectorAll('.hrow').forEach(r=>r.onclick=()=>openSensor(r.dataset.v));document.querySelectorAll('.hopen').forEach(b=>b.onclick=()=>openSensor(HV.v));document.querySelectorAll('.hpic').forEach(b=>b.onclick=()=>openPic(HV.v));document.querySelectorAll('#hrange button').forEach(b=>b.onclick=()=>{HV.r=b.dataset.r;render()})}
   const sc=$('#vscn');if(!sc)return;
   const apply=()=>{if(VHI.scn!=='custom'){const p=VHI_PRE[VHI.t][VHI.scn];if(p)VHI.sc[VHI.t]={...p.v}}};
