@@ -167,6 +167,7 @@ select:focus,input:focus{outline:1px solid var(--blue);border-color:var(--blue)}
 
 
 .eg{display:grid}.eqh{display:flex;align-items:center;gap:10px}
+.esc{margin-left:auto;margin-right:10px;font:10px var(--f-mono);color:var(--muted);border:1px solid var(--line);border-radius:999px;padding:2px 9px;white-space:nowrap}.esc b{font:700 12px var(--f-display);margin-left:4px}
 .mve{width:78px;background:var(--bg);border:1px solid var(--warn);border-radius:4px;color:var(--txt);font:700 17px var(--f-display);padding:2px 5px;margin-right:4px}.demobar{border:1px dashed var(--warn);background:#fbbf2410;color:var(--warn);border-radius:6px;padding:8px 12px;margin-bottom:10px;font:11px var(--f-mono);display:flex;gap:10px;align-items:center;flex-wrap:wrap}.demobar span{flex:1}
 .mg{display:grid;grid-template-columns:repeat(4,minmax(0,1fr))}.m{display:flex;flex-direction:column}.mv{display:block}.mv b{margin-right:4px}
 .chead{display:flex;align-items:center;gap:12px;flex-wrap:wrap}.ct{display:flex;align-items:baseline}.cs{margin-left:auto;display:flex;gap:8px;flex-wrap:wrap}.sg{display:flex;gap:6px;align-items:center}.sg i{width:10px;height:3px;border-radius:2px;display:inline-block}
@@ -542,9 +543,12 @@ function drawTab(){
       const driverOn=p=>{const dk=drvKey(v,p);return d[dk].at(-1)>=thrFor(v,dk).run};
       const tile=p=>{const m=PARAMS[p],val=d[p].at(-1),[l,c,col]=status(val,p,driverOn(p),v);
         return `<div class="m" title="${p}"><span class="mk">${m.code}</span><span class="ml">${m.desc}</span><span class="mv">${S.demoEd?`<input class="mve" type="number" step="any" data-v="${v}" data-p="${p}" value="${+val.toFixed(m.dec)}" style="${c==='s-off'||l==='—'?'':'color:'+col+';border-color:'+col}">`:`<b style="${c==='s-off'||l==='—'?'':'color:'+col}">${fnum(val,m.dec)}</b>`}<small>${m.u}</small></span></div>`};
+      const fe=fleetNow().find(x=>SENS_KEY[x.n]===v),scOf=id=>{const u=fe&&fe.c&&!fe.c.none&&fe.c.all.find(q=>q.id===id);return u&&u.has?u.s:null};
+      const escBadge=(eq,pos)=>{const ps=pos==='PORT'?'_P':pos==='STBD'?'_S':'',ids=eq==='ECP'&&fe&&fe.t==='FOTB'?[['ECP','ECP'+ps],['CP','CP'+ps]]:[[null,eq==='SG'?'SG':eq+ps]];
+        return ids.map(([lb,id])=>{const x=scOf(id);if(x==null)return'';const c=x>=80?'var(--good)':x>=60?'var(--warn)':'var(--bad)';return`<span class="esc" title="Skor equipment (dipakai di perhitungan VHI)">${lb?lb+' ':''}SCORE<b style="color:${c}">${Math.round(x)}</b></span>`}).join('')};
       const card=(eq,pos)=>{const ks=keys.filter(k=>PARAMS[k].eq===eq&&PARAMS[k].pos===pos),core=ks.filter(k=>!PARAMS[k].vib),vib=ks.filter(k=>PARAMS[k].vib),on=driverOn(ks[0]),
           code=eq==='SG'?'SG':eq+'_'+pos,name=EQN[eq]+(pos!=='-'?' · '+pos:'');
-        return `<div class="eq"><div class="eqh"><span class="code">${code}</span><span class="en">${name}</span><span class="stb ${on?'run':''}"><i></i>${on?'RUNNING':'ENGINE STAND BY'}</span></div><div class="mg">${core.map(tile).join('')}</div>${vib.length?`<details class="vibd"><summary>Vibration (${vib.length} sensors)</summary><div class="mg">${vib.map(tile).join('')}</div></details>`:''}<div class="upd">Updated ${up} WITA</div></div>`};
+        return `<div class="eq"><div class="eqh"><span class="code">${code}</span><span class="en">${name}</span>${escBadge(eq,pos)}<span class="stb ${on?'run':''}"><i></i>${on?'RUNNING':'ENGINE STAND BY'}</span></div><div class="mg">${core.map(tile).join('')}</div>${vib.length?`<details class="vibd"><summary>Vibration (${vib.length} sensors)</summary><div class="mg">${vib.map(tile).join('')}</div></details>`:''}<div class="upd">Updated ${up} WITA</div></div>`};
       const sec=eq=>{const poss=[...new Set(keys.filter(k=>PARAMS[k].eq===eq).map(k=>PARAMS[k].pos))];if(!poss.length)return '';
         return `<div class="esec"><div class="et">${EQN[eq].toUpperCase()} <i>${eq}</i></div><div class="eg ${eq==='TS'||eq==='SG'?'g':''}" style="grid-template-columns:repeat(${poss.length>1?2:1},minmax(0,1fr))">${poss.map(pp=>card(eq,pp)).join('')}</div></div>`};
       return `<div class="vcard"><div class="vhead"><span class="vb">${v.slice(0,2)}</span><b>${v}</b><span class="lp">Last packet: ${up} WITA</span></div>${EQORDER.map(sec).join('')}</div>`}).join('');
