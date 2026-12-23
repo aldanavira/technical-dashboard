@@ -474,7 +474,7 @@ function render(){
   if(S.page==='admin'){P.innerHTML=adminHTML();return wireAdmin()}
   if(S.page!=='sensor')return P.innerHTML=`<h2>${NAV.find(n=>n[0]===S.page)[1]}</h2><p class="sub">Coming soon.</p>`;
   const V=Object.keys(VESSELS);fixParams();
-  P.innerHTML=`<h2>Sensor Monitoring</h2>
+  P.innerHTML=`<h2>Sensor Monitoring</h2>${S.noData?`<div class="note" style="margin-bottom:10px">Data sensor <b>${S.noData}</b> belum tersedia di demo ini. Menampilkan kapal yang ada datanya: Teguh, Tulus, MBP3211, HBI 02, FOTB 03.</div>`:''}
   <div class="vinfo"><table><tr><th>Vessel</th><th>Built</th><th>Main engine</th><th>Gearbox</th><th>Auxiliary engine</th></tr>
     ${vs().map(x=>{const cell=(eq)=>['PORT','STBD'].map(pos=>{const n=vkeys(x).filter(k=>PARAMS[k].eq===eq&&PARAMS[k].pos===pos).length;return `<span class="pt">${pos}</span> ${n?`Active (${n} sensors)`:'—'}`}).join('<br>');
       return `<tr><td class="vn">${x}</td><td class="mono">${VESSELS[x].built||'—'}</td><td title="${VESSELS[x].me||''}">${cell('ME')}</td><td title="${VESSELS[x].gb||''}">${cell('GB')}</td><td title="${VESSELS[x].ae||''}">${cell('AE')}</td></tr>`}).join('')}</table></div>
@@ -724,8 +724,8 @@ const FLEET=[['Bungur','G1',0,'On Docking'],['MBP 1513','G2',0,'Docking ETC 22 N
 const HV={v:'MBP 135',g:'all',r:'3m',msg:''};
 const SENS_KEY={'Teguh':'TEGUH','Tulus':'TULUS','MBP3211':'MBP3211','HBI 02':'HBI02','FOTB 03':'FOTB 03'};
 function openSensor(n){const k=SENS_KEY[n];
-  if(!k){HV.v=n;HV.msg=`Data sensor ${n} belum tersedia di demo ini (tersedia: Teguh, Tulus, MBP3211, HBI 02, FOTB 03).`;render();return}
-  HV.msg='';S.vessel=k;S.mode='single';S.page='sensor';
+  if(!k){S.noData=n;S.page='sensor';renderNav();render();return}
+  S.noData='';S.vessel=k;S.mode='single';S.page='sensor';
   const ok=(S.params||[]).filter(p=>DATA[k]&&DATA[k][p]);S.params=ok.length?ok:[Object.keys(DATA[k]).find(x=>/RPM$/.test(x))||Object.keys(DATA[k])[0]];
   renderNav();render()}
 const fleetNow=()=>{const cal=VHI.st==='calib'&&VHI.trip<2,c=vhiCalc('TB',VHI.sg);return FLEET.map(([n,g,s,rm])=>n==='MBP3211'?{n,g,s:cal?-1:c.none?0:c.fin,rm:cal?`Under calibration (trip ${VHI.trip}/2)`:rm}:{n,g,s,rm})};
