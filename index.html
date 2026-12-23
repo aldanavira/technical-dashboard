@@ -812,7 +812,7 @@ const curHi=(t,x)=>lerp([[t.highStart,100],[t.highWarn,80],[t.highShut,60],[t.hi
 const curLo=(t,x)=>lerp([[t.lowStart,100],[t.lowWarn,80],[t.lowShut,60],[t.lowEnd,0]],x);
 /* campuran band: kategori dari parameter terburuk, posisi = β·posisi terburuk + (1−β)·posisi mesin */
 function bandBlend(list,beta=.7){const U=list.filter(q=>q.s!=null);if(!U.length)return null;if(U.length===1)return U[0].s;
-  const sw=U.reduce((a,q)=>a+q.w,0),wsum=U.reduce((a,q)=>a+q.w*q.s,0)/sw,worst=Math.min(...U.map(q=>q.s)),[lo,hi]=worst<60?[0,60]:worst<=80?[60,80]:[80,100];
+  const sw=U.reduce((a,q)=>a+q.w,0),wsum=U.reduce((a,q)=>a+q.w*q.s,0)/sw,worst=Math.min(...U.map(q=>q.s)),[lo,hi]=worst<60?[0,60]:worst<80?[60,80]:[80,100];
   const pw=(worst-lo)/(hi-lo),pe=(wsum-lo)/(100-lo);return lo+(hi-lo)*(beta*pw+(1-beta)*pe)}
 const EQN_PIC={ME_P:'ME PORT',ME_S:'ME STBD'};
 function unitScore(v,u,keys,f){ /* → {s,why[]} atau null bila titik data tidak dihitung */
