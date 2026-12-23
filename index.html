@@ -555,7 +555,9 @@ function drawTab(){
         return `<div class="esec"><div class="et">${EQN[eq].toUpperCase()} <i>${eq}</i></div><div class="eg ${eq==='TS'||eq==='SG'?'g':''}" style="grid-template-columns:repeat(${poss.length>1?2:1},minmax(0,1fr))">${poss.map(pp=>card(eq,pp)).join('')}</div></div>`};
       return `<div class="vcard"><div class="vhead"><span class="vb">${v.slice(0,2)}</span><b>${v}</b><span class="lp">Last packet: ${up} WITA</span></div>${EQORDER.map(sec).join('')}</div>`}).join('');
     if(S.demoEd){T.innerHTML=`<div class="demobar"><span>MODE EDIT DEMO — ubah angka sensor lalu tekan Enter / klik di luar. Otomatis tersimpan: warna status ikut berubah dan skor kapal di Vessel Health ikut dihitung ulang. Bukan bagian dari desain, hanya untuk demo.</span><button class="btn" id="demorst">Reset angka</button></div>`+T.innerHTML;
-      T.querySelectorAll('.mve').forEach(i=>i.onchange=()=>{const x=parseFloat(i.value),a=DATA[i.dataset.v][i.dataset.p];if(isNaN(x))return;const k=i.dataset.v+'|'+i.dataset.p;if(!(k in DEMO0))DEMO0[k]=a.at(-1);a[a.length-1]=x;drawTab()});
+      T.querySelectorAll('.mve').forEach(i=>i.onchange=()=>{const x=parseFloat(i.value),a=DATA[i.dataset.v][i.dataset.p];if(isNaN(x))return;const k=i.dataset.v+'|'+i.dataset.p;if(!(k in DEMO0))DEMO0[k]=a.at(-1);a[a.length-1]=x;
+        const pm=PARAMS[i.dataset.p];if(pm&&pm.code==='OVSSD'){const sk=i.dataset.p.replace('OVSSD','ST'),sa=DATA[i.dataset.v][sk];if(sa){const kk=i.dataset.v+'|'+sk;if(!(kk in DEMO0))DEMO0[kk]=sa.at(-1);sa[sa.length-1]=x>=1?0:9}} /* overspeed → engine status 0 */
+        drawTab()});
       $('#demorst').onclick=()=>{Object.keys(DEMO0).forEach(k=>{const[v,p]=k.split('|');DATA[v][p][DATA[v][p].length-1]=DEMO0[k]});for(const k in DEMO0)delete DEMO0[k];drawTab()}}
   }
   /* ---------- TREND ---------- */
@@ -1019,7 +1021,7 @@ function wireAdmin(){
     const r=await saveFile(name,blob);$('#admmsg').textContent=r==='saved'?'✓ '+name:'Dibatalkan.'}}
 
 /* contoh awal: Teguh ME PORT overspeed (RPM 1710 + OVSSD = 1) – 'Reset demo' mengembalikan ke normal */
-(()=>{const d=DATA.TEGUH;[['MEPORT_RPM',1710],['MEPORT_OVSSD',1]].forEach(([k,x])=>{DEMO0['TEGUH|'+k]=d[k].at(-1);d[k][d[k].length-1]=x})})();
+(()=>{const d=DATA.TEGUH;[['MEPORT_RPM',1710],['MEPORT_OVSSD',1],['MEPORT_ST',0]].forEach(([k,x])=>{DEMO0['TEGUH|'+k]=d[k].at(-1);d[k][d[k].length-1]=x})})();
 renderNav();render();
 addEventListener('resize',()=>{if(S.page==='sensor')drawTab()});
 </script>
