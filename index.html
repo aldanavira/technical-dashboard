@@ -720,16 +720,52 @@ const sbar=v=>`<span class="bar"><i style="width:${Math.max(0,Math.min(100,v))}%
 const vhiShown=c=>VHI.st==='calib'&&VHI.trip<2?null:(c.none?undefined:c.fin);
 const stBadge=()=>VHI.st==='calib'&&VHI.trip<2?`<span class="pill s-warn">UNDER CALIBRATION · trip ${VHI.trip}/2</span>`:VHI.st==='new'?`<span class="pill s-blue">NEW BUILDING</span>`:'';
 
+const FLEET=[['Bungur','G1',0,'On Docking'],['MBP 1513','G2',0,'Docking ETC 22 NOV'],['Tahir','G2',0,'Docking Start 25/11/2026 ETC 30/12/2026'],['Tulus','G4',0,'Docking'],['MBP 8001','G7',0,'Docking'],['MBP 3225','G1',49,'Breakdown ME Port'],['MBP 2401','G3',58,'Demo: Breakdown AE STBD'],['MBP 2209','G2',62,'Demo: Pompa sea water cooling rusak'],['Pandai','G3',66,'Demo: AE PORT bocor'],['MBP 3238','G2',77,'Demo: Kebocoran gland packing tailshaft'],['MBP 3203','G3',77,'—'],['MBP 3215','G4',80,'N/A'],['LCT Bantu','G5',80,'—'],['Tempe','G4',80,'Demo: AE safety device'],['MBP 3240','G4',81,'Demo: Display engine control'],['MBP3211','G1',null,'Demo dari tab VHS Calculation'],['Teguh','G4',88,'—'],['HBI 02','G5',85,'—'],['MBP 2805','G3',88,'—'],['MBP 135','G6',92,'—'],['HBI 03','G5',90,'—'],['HBI 05','G5',90,'—']];
+const HV={v:'MBP 135',g:'all',r:'3m'};
+const fleetNow=()=>{const cal=VHI.st==='calib'&&VHI.trip<2,c=vhiCalc('TB',VHI.sg);return FLEET.map(([n,g,s,rm])=>n==='MBP3211'?{n,g,s:cal?-1:c.none?0:c.fin,rm:cal?`Under calibration (trip ${VHI.trip}/2)`:rm}:{n,g,s,rm})};
+const scCol=s=>s>=80?'var(--good)':s>=60?'var(--warn)':'var(--bad)';
+const scTxt=s=>s>=80?'GOOD CONDITION':s>=60?'NEED ATTENTION':'BREAKDOWN';
+function equipScores(v){
+  if(v.n==='MBP3211'&&!(VHI.st==='calib'&&VHI.trip<2)){const c=vhiCalc('TB',VHI.sg),m={};c.all.forEach(u=>m[u.id]=u.has?u.s:null);
+    return[['Main Engine Port',m.ME_P],['Main Engine STBD',m.ME_S],['Gearbox Port',m.GB_P],['Gearbox STBD',m.GB_S],['Tailshaft Port',m.TS_P],['Tailshaft STBD',m.TS_S],['Auxiliary Engine Port',m.AE_P],['Auxiliary Engine STBD',m.AE_S],['Steering Gear',m.SG??m.SG1],['GPS',100]]}
+  const s=Math.max(0,v.s);return['Main Engine Port','Main Engine STBD','Gearbox Port','Gearbox STBD','Tailshaft Port','Tailshaft STBD','Auxiliary Engine Port','Auxiliary Engine STBD','Steering Gear','GPS'].map(n=>[n,s])}
+function trendSVG(v){
+  const W=1000,H=210,L=40,R=20,T=14,B=26,n=HV.r==='1m'?5:HV.r==='3m'?13:12,step=HV.r==='1y'?30:7,base=Math.max(0,v.s);
+  const d=i=>new Date(Date.now()-(n-1-i)*step*864e5),pts=Array.from({length:n},(_,i)=>base);
+  const X=i=>L+(W-L-R)*i/(n-1),Y=s=>T+(H-T-B)*(1-s/100),fd=x=>x.toLocaleDateString('en-GB',{day:'2-digit',month:'short',year:'numeric'});
+  const lab=[0,1,2,3].map(k=>Math.round(k*(n-1)/3));
+  return`<svg viewBox="0 0 ${W} ${H}" style="width:100%;display:block">${[0,25,50,75,100].map(g=>`<line x1="${L}" x2="${W-R}" y1="${Y(g)}" y2="${Y(g)}" stroke="#1f3350" stroke-dasharray="3 4"/><text x="${L-8}" y="${Y(g)+3}" text-anchor="end" fill="#8ea3c0" font-size="10" font-family="monospace">${g}</text>`).join('')}
+   <polyline fill="none" stroke="#38bdf8" stroke-width="2" points="${pts.map((s,i)=>X(i)+','+Y(s)).join(' ')}"/>${pts.map((s,i)=>`<circle cx="${X(i)}" cy="${Y(s)}" r="${n>6?2.5:4}" fill="#38bdf8"/>`).join('')}
+   ${lab.map((i,k)=>`<text x="${X(i)}" y="${H-6}" text-anchor="${k===0?'start':k===3?'end':'middle'}" fill="#8ea3c0" font-size="10" font-family="monospace">${fd(d(i))}</text>`).join('')}</svg>`}
 function healthHTML(){
-  const calc=vhiCalc('TB',VHI.sg),tabs=`<div class="tabs" id="htabs">${[['over','Overview'],['vhi','VHS Calculation']].map(([k,l])=>`<button class="${S.htab===k?'on':''}" data-h="${k}">${l}</button>`).join('')}</div>`;
+  const tabs=`<div class="tabs" id="htabs">${[['over','Overview'],['vhi','VHS Calculation']].map(([k,l])=>`<button class="${S.htab===k?'on':''}" data-h="${k}">${l}</button>`).join('')}</div>`;
   const head=`<h2>Vessel Health Monitoring</h2><p class="sub">Fleet condition, equipment scoring and performance trend.</p>${tabs}`;
   if(S.htab==='vhi')return head+vhiHTML(vhiCalc());
-  const k=[['Total vessel in group',191,'units','var(--txt)'],['Good condition',163,'85%','var(--good)'],['Need attention',20,'10%','var(--warn)'],['Breakdown',8,'4%','var(--bad)']];
-  const cal=VHI.st==='calib'&&VHI.trip<2;
-  const r=[['Bungur','G1',0,'On Docking'],['MBP 1513','G2',0,'Docking ETC 22 NOV'],['Tahir','G2',0,'Docking Start 25/11/2026 ETC 30/12/2026'],['MBP3211','G1',cal?-1:calc.none?-2:calc.fin,cal?`Under calibration (trip ${VHI.trip}/2)`:'Demo dari tab VHS Calculation (Tugboat)']].sort((a,b)=>a[2]-b[2]);
-  return head+`<div class="grid g4" style="margin-bottom:14px">${k.map(([l,v,s,c])=>`<div class="card"><div class="sect">${l}</div><span class="kpi" style="color:${c}">${v}<small>${s}</small></span></div>`).join('')}</div>
-  <div class="card"><div class="sect">All list vessel — worst to good rank (demo data)</div><table><tr><th>#</th><th>Vessel</th><th>Score</th><th>Remarks</th></tr>
-  ${r.map(([n,g,s,rm],i)=>{const c=s>=80?'var(--good)':s>=60?'var(--warn)':'var(--bad)';return`<tr><td class="mono" style="color:var(--muted)">${i+1}</td><td><span class="dot" style="background:${s<0?'var(--muted)':c}"></span><b>${n}</b> <span class="mono" style="color:var(--muted);font-size:.7rem">${g}</span></td><td>${s<0?'<span class="pill s-warn">UNDER CALIBRATION</span>':`${sbar(s)} <span class="mono" style="color:${c}">${fnum(s,0)}</span>`}</td><td style="color:var(--muted)">${rm}</td></tr>`}).join('')}</table></div>`;
+  const fl=fleetNow(),k=[['Total vessel in group',190,'units','var(--txt)'],['Good condition',162,'85%','var(--good)'],['Need attention',20,'11%','var(--warn)'],['Breakdown',8,'4%','var(--bad)']];
+  const rank=fl.filter(v=>HV.g==='all'||v.g===HV.g).sort((a,b)=>a.s-b.s),sel=fl.find(v=>v.n===HV.v)||fl[0],eq=equipScores(sel);
+  const cal=sel.s<0,R=36,C=2*Math.PI*R,sc=Math.max(0,sel.s),calMsg=sel.s<0,dock=/dock/i.test(sel.rm)&&sel.s===0;
+  const pillT=calMsg?'UNDER CALIBRATION':dock?'ON DOCKING':scTxt(sel.s),pc=calMsg?'s-warn':dock?'s-bad':condCls(sel.s>=80?'Good':sel.s>=60?'Need Attention':'Breakdown');
+  const r1='style="padding:0"';
+  return head+`<div class="grid g4" style="grid-template-columns:repeat(4,1fr) 1.1fr;margin-bottom:12px">${k.map(([l,v,s,c])=>`<div class="card"><div class="sect">${l}</div><span class="kpi" style="color:${c}">${v}<small>${s}</small></span></div>`).join('')}
+    <div class="card hl"><div class="sect" style="color:var(--blue)">Group filter</div><select id="hgrp" style="width:100%;margin-top:6px">${[['all','All Groups'],...[1,2,3,4,5,6,7].map(i=>['G'+i,'Group G'+i])].map(([v,l])=>`<option value="${v}" ${HV.g===v?'selected':''}>${l}</option>`).join('')}</select></div></div>
+  <div class="card" style="display:flex;justify-content:space-between;padding:9px 14px;margin-bottom:14px"><span class="sect" style="margin:0">Last updated data <b style="color:var(--txt)">${fdt(Date.now())}</b></span><a class="sect" style="margin:0;color:var(--blue);cursor:pointer">Process history</a></div>
+  <div style="display:grid;grid-template-columns:1fr 1.25fr;gap:14px;margin-bottom:14px;align-items:start">
+   <div class="card"><div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px"><div class="sect" style="margin:0">Vessel health monitoring</div>
+      <select id="hves">${fl.map(v=>`<option ${v.n===sel.n?'selected':''}>${v.n}</option>`).join('')}</select></div>
+     <div style="display:flex;gap:18px;align-items:center;margin-bottom:16px">
+      <svg width="96" height="96" viewBox="0 0 96 96"><circle cx="48" cy="48" r="${R}" fill="none" stroke="#1f3350" stroke-width="9"/>${cal?'':`<circle cx="48" cy="48" r="${R}" fill="none" stroke="${dock?'#f43e3e':scCol(sel.s)}" stroke-width="9" stroke-linecap="round" stroke-dasharray="${C*sc/100} ${C}" transform="rotate(-90 48 48)"/>`}
+       <text x="48" y="${cal?46:55}" text-anchor="middle" fill="${cal?'#fbbf24':'#e6edf7'}" font-size="${cal?10:26}" font-weight="700" font-family="Rajdhani,sans-serif">${cal?'UNDER':Math.round(sc)}</text>${cal?'<text x="48" y="58" text-anchor="middle" fill="#fbbf24" font-size="10" font-weight="700">CALIBRATION</text>':''}</svg>
+      <div><div style="font:700 1.15rem var(--f-display)"><span class="dot" style="background:${calMsg?'var(--warn)':dock?'var(--bad)':scCol(sel.s)}"></span> ${sel.n} <span class="mono" style="color:var(--muted);font-size:.7rem">${sel.g}</span></div>
+       <div class="mono" style="color:var(--muted);font-size:.72rem;margin:6px 0">Posisi kapal sekarang: <b style="color:var(--blue)">—</b></div>
+       <div class="mono" style="color:var(--muted);font-size:.72rem;margin-bottom:8px">Steaming time: <b style="color:var(--warn)">— hrs</b></div><span class="pill ${pc}">${pillT}</span></div></div>
+     <div class="sect">Equipment score · colour code</div>
+     ${eq.map(([n,s])=>s==null?'':`<div style="display:grid;grid-template-columns:150px 1fr 34px;gap:10px;align-items:center;margin:9px 0;font-size:.8rem"><span style="color:var(--muted)">${n}</span><span class="bar" style="width:100%;height:7px"><i style="width:${Math.max(0,Math.min(100,s))}%;background:${scCol(s)}"></i></span><b class="mono" style="color:${scCol(s)};text-align:right">${Math.round(s)}</b></div>`).join('')}</div>
+   <div class="card" style="padding:0"><div class="sect" style="padding:14px 16px;margin:0;border-bottom:1px solid var(--line)">All list vessel — worst to good rank</div>
+    <div style="max-height:640px;overflow:auto;padding:0 16px"><table><tr><th>#</th><th>Vessel</th><th>Score</th><th>Steaming time</th><th>Remarks</th></tr>
+    ${rank.map((v,i)=>{const c=v.s<0?'var(--warn)':scCol(v.s);return`<tr class="hrow" data-v="${v.n}" style="cursor:pointer;${v.n===sel.n?'background:#38bdf812':''}"><td class="mono" style="color:var(--muted)">${i+1}</td><td><span class="dot" style="background:${c}"></span><b style="white-space:nowrap">${v.n}</b><div class="mono" style="color:var(--muted);font-size:.65rem;margin-left:15px">${v.g}</div></td>
+     <td>${v.s<0?'<span class="pill s-warn">CALIBRATION</span>':`${sbar(v.s)} <span class="mono" style="color:${c}">${Math.round(v.s)}</span>`}</td><td class="mono" style="color:var(--muted)">—</td><td style="color:var(--muted)">${v.rm}</td></tr>`}).join('')}</table></div></div></div>
+  <div class="card"><div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px"><div class="sect" style="margin:0">Performance trend — ${sel.n}</div>
+    <div class="seg" id="hrange" style="display:flex;border:1px solid var(--line);border-radius:5px;overflow:hidden">${[['1m','1 Month'],['3m','3 Month'],['1y','1 Year']].map(([k2,l])=>`<button class="btn" data-r="${k2}" style="border:0;border-radius:0;padding:5px 12px;${HV.r===k2?'background:var(--blue);color:#fff':''}">${l}</button>`).join('')}</div></div>${trendSVG(sel)}</div>`;
 }
 function vhiHTML(c){
   const th=t=>`<th>${t}</th>`,thn=t=>`<th class="n">${t}</th>`,sh=vhiShown(c),cal=VHI.st==='calib'&&VHI.trip<2,col=c.none?'var(--muted)':condCol(c.vc);
@@ -775,6 +811,8 @@ function vhiHTML(c){
 }
 function wireHealth(){
   const t=$('#htabs');if(t)t.onclick=e=>{const h=e.target.dataset.h;if(h){S.htab=h;render()}};
+  const hg=$('#hgrp');if(hg){hg.onchange=e=>{HV.g=e.target.value;render()};$('#hves').onchange=e=>{HV.v=e.target.value;render()};
+    document.querySelectorAll('.hrow').forEach(r=>r.onclick=()=>{HV.v=r.dataset.v;render()});document.querySelectorAll('#hrange button').forEach(b=>b.onclick=()=>{HV.r=b.dataset.r;render()})}
   const sc=$('#vscn');if(!sc)return;
   const apply=()=>{if(VHI.scn!=='custom'){const p=VHI_PRE[VHI.t][VHI.scn];if(p)VHI.sc[VHI.t]={...p.v}}};
   $('#vtype').onchange=e=>{VHI.t=e.target.value;VHI.scn='good';apply();render()};
