@@ -720,7 +720,7 @@ const sbar=v=>`<span class="bar"><i style="width:${Math.max(0,Math.min(100,v))}%
 const vhiShown=c=>VHI.st==='calib'&&VHI.trip<2?null:(c.none?undefined:c.fin);
 const stBadge=()=>VHI.st==='calib'&&VHI.trip<2?`<span class="pill s-warn">UNDER CALIBRATION · trip ${VHI.trip}/2</span>`:VHI.st==='new'?`<span class="pill s-blue">NEW BUILDING</span>`:'';
 
-const FLEET=[['Bungur','G1',0,'On Docking'],['MBP 1513','G2',0,'Docking ETC 22 NOV'],['Tahir','G2',0,'Docking Start 25/11/2026 ETC 30/12/2026'],['Tulus','G4',0,'Docking'],['MBP 8001','G7',0,'Docking'],['MBP 3225','G1',49,'Breakdown ME Port'],['MBP 2401','G3',58,'Demo: Breakdown AE STBD'],['MBP 2209','G2',62,'Demo: Pompa sea water cooling rusak'],['Pandai','G3',66,'Demo: AE PORT bocor'],['MBP 3238','G2',77,'Demo: Kebocoran gland packing tailshaft'],['MBP 3203','G3',77,'—'],['MBP 3215','G4',80,'N/A'],['LCT Bantu','G5',80,'—'],['Tempe','G4',80,'Demo: AE safety device'],['MBP 3240','G4',81,'Demo: Display engine control'],['MBP3211','G1',null,'Demo dari tab VHS Calculation'],['Teguh','G4',88,'—'],['HBI 02','G5',85,'—'],['FOTB 03','G5',85,'—'],['MBP 2805','G3',88,'—'],['MBP 135','G6',92,'—'],['HBI 03','G5',90,'—'],['HBI 05','G5',90,'—']];
+const FLEET=[['Bungur','G1',0,'On Docking'],['MBP 1513','G2',0,'Docking ETC 22 NOV'],['Tahir','G2',0,'Docking Start 25/11/2026 ETC 30/12/2026'],['Tulus','G4',0,'Docking'],['MBP 8001','G7',0,'Docking'],['MBP 3225','G1',49,'Breakdown ME Port'],['MBP 2401','G3',58,'Demo: Breakdown AE STBD'],['MBP 2209','G2',62,'Demo: Pompa sea water cooling rusak'],['Pandai','G3',66,'Demo: AE PORT bocor'],['MBP 3238','G2',77,'Demo: Kebocoran gland packing tailshaft'],['MBP 3203','G3',77,'—'],['MBP 3215','G4',80,'N/A'],['LCT Bantu','G5',80,'—'],['Tempe','G4',80,'Demo: AE safety device'],['MBP 3240','G4',81,'Demo: Display engine control'],['MBP3211','G1',null,'Demo (dihitung dengan rumus VHS G5)'],['Teguh','G4',88,'—'],['HBI 02','G5',85,'—'],['FOTB 03','G5',85,'—'],['MBP 2805','G3',88,'—'],['MBP 135','G6',92,'—'],['HBI 03','G5',90,'—'],['HBI 05','G5',90,'—']];
 const HV={v:'MBP 135',g:'all',r:'3m',msg:''};
 const SENS_KEY={'Teguh':'TEGUH','Tulus':'TULUS','MBP3211':'MBP3211','HBI 02':'HBI02','FOTB 03':'FOTB 03'};
 const bySensor=n=>!!SENS_KEY[n];
@@ -746,9 +746,8 @@ function trendSVG(v){
    <polyline fill="none" stroke="#38bdf8" stroke-width="2" points="${pts.map((s,i)=>X(i)+','+Y(s)).join(' ')}"/>${pts.map((s,i)=>`<circle cx="${X(i)}" cy="${Y(s)}" r="${n>6?2.5:4}" fill="#38bdf8"/>`).join('')}
    ${lab.map((i,k)=>`<text x="${X(i)}" y="${H-6}" text-anchor="${k===0?'start':k===3?'end':'middle'}" fill="#8ea3c0" font-size="10" font-family="monospace">${fd(d(i))}</text>`).join('')}</svg>`}
 function healthHTML(){
-  const tabs=`<div class="tabs" id="htabs">${[['over','Overview'],['vhi','VHS Calculation']].map(([k,l])=>`<button class="${S.htab===k?'on':''}" data-h="${k}">${l}</button>`).join('')}</div>`;
+  const tabs='';
   const head=`<h2>Vessel Health Monitoring</h2><p class="sub">Fleet condition, equipment scoring and performance trend.</p>${tabs}`;
-  if(S.htab==='vhi')return head+vhiHTML(vhiCalc());
   const fl=fleetNow(),k=[['Total vessel in group',190,'units','var(--txt)'],['Good condition',162,'85%','var(--good)'],['Need attention',20,'11%','var(--warn)'],['Breakdown',8,'4%','var(--bad)']];
   const rank=fl.filter(v=>HV.g==='all'||v.g===HV.g).sort((a,b)=>a.s-b.s),sel=fl.find(v=>v.n===HV.v)||fl[0],eq=equipScores(sel).map(([n,v])=>[n,v,bySensor(sel.n)&&n!=='GPS'&&!(sel.n==='Tulus'&&n==='Steering Gear')]);
   const cal=sel.s<0,R=36,C=2*Math.PI*R,sc=Math.max(0,sel.s),calMsg=sel.s<0,dock=/dock/i.test(sel.rm)&&sel.s===0;
