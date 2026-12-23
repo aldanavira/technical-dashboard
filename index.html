@@ -726,7 +726,7 @@ const SENS_KEY={'Teguh':'TEGUH','Tulus':'TULUS','MBP3211':'MBP3211','HBI 02':'HB
 function openSensor(n){const k=SENS_KEY[n];
   if(!k){S.noData=n;S.page='sensor';renderNav();render();return}
   S.noData='';S.vessel=k;S.mode='single';S.page='sensor';
-  const ok=(S.params||[]).filter(p=>DATA[k]&&DATA[k][p]);S.params=ok.length?ok:[Object.keys(DATA[k]).find(x=>/RPM$/.test(x))||Object.keys(DATA[k])[0]];
+  S.params=availKeys().filter(x=>!PARAMS[x].vib);S.vis=null;S.tab='latest';S.pmode='latest';
   renderNav();render()}
 const fleetNow=()=>{const cal=VHI.st==='calib'&&VHI.trip<2,c=vhiCalc('TB',VHI.sg);return FLEET.map(([n,g,s,rm])=>n==='MBP3211'?{n,g,s:cal?-1:c.none?0:c.fin,rm:cal?`Under calibration (trip ${VHI.trip}/2)`:rm}:{n,g,s,rm})};
 const scCol=s=>s>=80?'var(--good)':s>=60?'var(--warn)':'var(--bad)';
