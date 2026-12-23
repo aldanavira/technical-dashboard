@@ -42,7 +42,7 @@ h2{font:700 22px/1.2 var(--f-display);margin:0}
 .g4{grid-template-columns:repeat(4,1fr)}.g3{grid-template-columns:repeat(3,1fr)}.g2{grid-template-columns:1fr 2fr}
 .kpi{font:700 30px/1 var(--f-display);font-variant-numeric:tabular-nums}.kpi small{font:.75rem var(--f-mono);color:var(--muted);margin-left:6px;font-weight:400}
 .pill{display:inline-block;padding:1px 10px;border-radius:4px;font:.68rem var(--f-mono);letter-spacing:.08em;border:1px solid}
-.s-good{color:var(--good);border-color:#16a34a55;background:#16a34a15}.s-warn{color:var(--warn);border-color:#d9770655;background:#d9770615}
+.s-blue{color:var(--blue);border-color:#38bdf855;background:#38bdf815}.s-good{color:var(--good);border-color:#16a34a55;background:#16a34a15}.s-warn{color:var(--warn);border-color:#d9770655;background:#d9770615}
 .s-bad{color:var(--bad);border-color:#dc262655;background:#dc262615}.s-off{color:var(--muted);border-color:var(--line)}
 label.f{display:block;color:var(--muted);font-size:.72rem;letter-spacing:.1em;text-transform:uppercase}
 select,input[type=date],input[type=month]{width:100%;margin-top:5px;background:var(--panel);border:1px solid var(--line);color:var(--txt);border-radius:6px;padding:9px 10px;font:.85rem var(--f-mono);color-scheme:light}
@@ -326,7 +326,7 @@ const alertOf=(p,v)=>{const c=thrFor(v||S.vessel,p);return c.hiW!=null?[c.hiW,'H
    Sheet HBI 02, MBP 3211, FOTB 03 belum berisi batas → disalin dari TEGUH sebagai TEMPLATE (ditandai) sampai diisi di Admin. Override disimpan di localStorage. */
 const XL={"thr":{"TEGUH":{"MEPORT_RPM":{"normal":633.75,"highWarn":1500,"highShut":1600},"MEPORT_WT":{"highStart":80,"highWarn":90,"highShut":95,"highEnd":100},"MEPORT_OP":{"lowEnd":0,"lowShut":1.5,"lowWarn":2,"lowStart":3},"MEPORT_RH":{"highWarn":12000,"highShut":17280},"MEPORT_BT":{"lowWarn":18,"lowStart":20.159999999999997,"normal":24,"highStart":28.799999999999997,"highWarn":30},"MEPORT_OVSSD":{"normal":0,"highEnd":1},"MEPORT_HWTSD":{"normal":0,"highEnd":1},"MEPORT_LOPSD":{"lowEnd":1,"normal":0},"MESTBD_RPM":{"normal":633.75,"highWarn":1500,"highShut":1600},"MESTBD_WT":{"highStart":80,"highWarn":90,"highShut":95,"highEnd":100},"MESTBD_OP":{"lowEnd":0,"lowShut":1.5,"lowWarn":2,"lowStart":3},"MESTBD_RH":{"highWarn":12000,"highShut":17280},"MESTBD_BT":{"lowWarn":18,"lowStart":20.159999999999997,"normal":24,"highStart":28.799999999999997,"highWarn":30},"MESTBD_OVSSD":{"normal":0,"highEnd":1},"MESTBD_HWTSD":{"normal":0,"highEnd":1},"MESTBD_LOPSD":{"lowEnd":1,"normal":0},"AEPORT_RPM":{"lowEnd":0,"lowShut":1440,"lowWarn":1470,"lowStart":1500,"normal":1500,"highStart":1500,"highWarn":1560,"highShut":1635.0000000000002,"highEnd":3000},"AEPORT_WT":{"highStart":80,"highWarn":90,"highShut":95,"highEnd":100},"AEPORT_OP":{"lowEnd":0,"lowShut":1.5,"lowWarn":2,"lowStart":3},"AEPORT_RH":{"highWarn":12000,"highShut":21600},"AEPORT_BT":{"lowWarn":9,"lowStart":10.079999999999998,"normal":12,"highStart":14.399999999999999,"highWarn":15},"AEPORT_OVSSD":{"normal":0,"highEnd":1},"AEPORT_HWTSD":{"normal":0,"highEnd":1},"AEPORT_LOPSD":{"lowEnd":1,"normal":0},"AESTBD_RPM":{"lowEnd":0,"lowShut":1440,"lowWarn":1470,"lowStart":1500,"normal":1500,"highStart":1500,"highWarn":1560,"highShut":1635.0000000000002,"highEnd":3000},"AESTBD_WT":{"highStart":80,"highWarn":90,"highShut":95,"highEnd":100},"AESTBD_OP":{"lowEnd":0,"lowShut":1.5,"lowWarn":2,"lowStart":3},"AESTBD_RH":{"highWarn":12000,"highShut":21600},"AESTBD_BT":{"lowWarn":9,"lowStart":10.079999999999998,"normal":12,"highStart":14.399999999999999,"highWarn":15},"AESTBD_OVSSD":{"normal":0,"highEnd":1},"AESTBD_HWTSD":{"normal":0,"highEnd":1},"AESTBD_LOPSD":{"lowEnd":1,"normal":0},"GBPORT_LOP":{"lowEnd":0,"lowShut":1,"lowWarn":1.5,"lowStart":2.5},"GBSTBD_LOP":{"lowEnd":0,"lowShut":1,"lowWarn":1.5,"lowStart":2.5},"TSPORT_RPM":{},"TSPORT_MBV":{"lowWarn":3.2},"TSPORT_TEMP":{"highStart":30,"highWarn":35,"highShut":40,"highEnd":60},"TSSTBD_RPM":{},"TSSTBD_MBV":{"lowWarn":3.2},"TSSTBD_TEMP":{"highStart":30,"highWarn":35,"highShut":40,"highEnd":60},"SG_IA":{"lowEnd":0,"lowShut":7.65,"lowWarn":8.075,"lowStart":8.5,"normal":8.5,"highStart":8.5,"highWarn":8.925,"highShut":9.350000000000001,"highEnd":17},"SG_IB":{"lowEnd":0,"lowShut":7.65,"lowWarn":8.075,"lowStart":8.5,"normal":8.5,"highStart":8.5,"highWarn":8.925,"highShut":9.350000000000001,"highEnd":17},"SG_IC":{"lowEnd":0,"lowShut":7.65,"lowWarn":8.075,"lowStart":8.5,"normal":8.5,"highStart":8.5,"highWarn":8.925,"highShut":9.350000000000001,"highEnd":17}},"TULUS":{"MEPORT_RPM":{"normal":633.75,"highWarn":1500,"highShut":1600},"MEPORT_WT":{"highStart":80,"highWarn":90,"highShut":95,"highEnd":100},"MEPORT_OP":{"lowEnd":0,"lowShut":1.5,"lowWarn":2,"lowStart":3},"MEPORT_RH":{"highWarn":12000,"highShut":17280},"MEPORT_BT":{"lowWarn":18,"lowStart":20.159999999999997,"normal":24,"highStart":28.799999999999997,"highWarn":30},"MEPORT_OVSSD":{"normal":0,"highEnd":1},"MEPORT_HWTSD":{"normal":0,"highEnd":1},"MEPORT_LOPSD":{"lowEnd":1,"normal":0},"MESTBD_RPM":{"normal":633.75,"highWarn":1500,"highShut":1600},"MESTBD_WT":{"highStart":80,"highWarn":90,"highShut":95,"highEnd":100},"MESTBD_OP":{"lowEnd":0,"lowShut":1.5,"lowWarn":2,"lowStart":3},"MESTBD_RH":{"highWarn":12000,"highShut":17280},"MESTBD_BT":{"lowWarn":18,"lowStart":20.159999999999997,"normal":24,"highStart":28.799999999999997,"highWarn":30},"MESTBD_OVSSD":{"normal":0,"highEnd":1},"MESTBD_HWTSD":{"normal":0,"highEnd":1},"MESTBD_LOPSD":{"lowEnd":1,"normal":0},"AEPORT_RPM":{"lowEnd":0,"lowShut":1440,"lowWarn":1470,"lowStart":1500,"normal":1500,"highStart":1500,"highWarn":1560,"highShut":1635.0000000000002,"highEnd":3000},"AEPORT_WT":{"highStart":80,"highWarn":90,"highShut":95,"highEnd":100},"AEPORT_OP":{"lowEnd":0,"lowShut":1.5,"lowWarn":2,"lowStart":3},"AEPORT_RH":{"highWarn":12000,"highShut":21600},"AEPORT_BT":{"lowWarn":9,"lowStart":10.079999999999998,"normal":12,"highStart":14.399999999999999,"highWarn":15},"AEPORT_OVSSD":{"normal":0,"highEnd":1},"AEPORT_HWTSD":{"normal":0,"highEnd":1},"AEPORT_LOPSD":{"lowEnd":1,"normal":0},"AESTBD_RPM":{"lowEnd":0,"lowShut":1440,"lowWarn":1470,"lowStart":1500,"normal":1500,"highStart":1500,"highWarn":1560,"highShut":1635.0000000000002,"highEnd":3000},"AESTBD_WT":{"highStart":80,"highWarn":90,"highShut":95,"highEnd":100},"AESTBD_OP":{"lowEnd":0,"lowShut":1.5,"lowWarn":2,"lowStart":3},"AESTBD_RH":{"highWarn":12000,"highShut":21600},"AESTBD_BT":{"lowWarn":9,"lowStart":10.079999999999998,"normal":12,"highStart":14.399999999999999,"highWarn":15},"AESTBD_OVSSD":{"normal":0,"highEnd":1},"AESTBD_HWTSD":{"normal":0,"highEnd":1},"AESTBD_LOPSD":{"lowEnd":1,"normal":0},"GBPORT_LOP":{"lowEnd":0,"lowShut":1,"lowWarn":1.5,"lowStart":2.5},"GBSTBD_LOP":{"lowEnd":0,"lowShut":1,"lowWarn":1.5,"lowStart":2.5},"TSPORT_RPM":{},"TSPORT_MBV":{"lowWarn":3.2},"TSPORT_TEMP":{"highStart":30,"highWarn":35,"highShut":40,"highEnd":60},"TSSTBD_RPM":{},"TSSTBD_MBV":{"lowWarn":3.2},"TSSTBD_TEMP":{"highStart":30,"highWarn":35,"highShut":40,"highEnd":60}},"FOTB 03":{"AEPORT_RPM":{},"AEPORT_WT":{},"AEPORT_OP":{},"AEPORT_RH":{},"AEPORT_BT":{},"AEPORT_OVSSD":{},"AEPORT_HWTSD":{},"AEPORT_LOPSD":{},"AESTBD_RPM":{},"AESTBD_WT":{},"AESTBD_OP":{},"AESTBD_RH":{},"AESTBD_BT":{},"AESTBD_OVSSD":{},"AESTBD_HWTSD":{},"AESTBD_LOPSD":{},"ECPPORT_RPM":{},"ECPPORT_WT":{},"ECPPORT_OP":{},"ECPPORT_RH":{},"ECPPORT_BT":{},"ECPPORT_OVSSD":{},"ECPPORT_HWTSD":{},"ECPPORT_LOPSD":{},"ECPSTBD_RPM":{},"ECPSTBD_WT":{},"ECPSTBD_OP":{},"ECPSTBD_RH":{},"ECPSTBD_BT":{},"ECPSTBD_OVSSD":{},"ECPSTBD_HWTSD":{},"ECPSTBD_LOPSD":{},"ECPPORT_TEMP":{},"ECPPORT_MBV":{},"ECPSTBD_TEMP":{},"ECPSTBD_MBV":{}},"HBI02":{"MEPORT_RPM":{},"MEPORT_WT":{},"MEPORT_OP":{},"MEPORT_RH":{},"MEPORT_BT":{},"MEPORT_OVSSD":{},"MEPORT_HWTSD":{},"MEPORT_LOPSD":{},"MESTBD_RPM":{},"MESTBD_WT":{},"MESTBD_OP":{},"MESTBD_RH":{},"MESTBD_BT":{},"MESTBD_OVSSD":{},"MESTBD_HWTSD":{},"MESTBD_LOPSD":{},"AEPORT_RPM":{},"AEPORT_WT":{},"AEPORT_OP":{},"AEPORT_RH":{},"AEPORT_BT":{},"AEPORT_OVSSD":{},"AEPORT_HWTSD":{},"AEPORT_LOPSD":{},"AESTBD_RPM":{},"AESTBD_WT":{},"AESTBD_OP":{},"AESTBD_RH":{},"AESTBD_BT":{},"AESTBD_OVSSD":{},"AESTBD_HWTSD":{},"AESTBD_LOPSD":{},"GBPORT_LOP":{},"GBSTBD_LOP":{},"TSPORT_RPM":{},"TSPORT_MBV":{},"TSPORT_TEMP":{},"TSSTBD_RPM":{},"TSSTBD_MBV":{},"TSSTBD_TEMP":{},"SG_IA":{},"SG_IB":{},"SG_IC":{}},"MBP3211":{"MEPORT_RPM":{},"MEPORT_WT":{},"MEPORT_OP":{},"MEPORT_RH":{},"MEPORT_BT":{},"MEPORT_OVSSD":{},"MEPORT_HWTSD":{},"MEPORT_LOPSD":{},"MESTBD_RPM":{},"MESTBD_WT":{},"MESTBD_OP":{},"MESTBD_RH":{},"MESTBD_BT":{},"MESTBD_OVSSD":{},"MESTBD_HWTSD":{},"MESTBD_LOPSD":{},"AEPORT_RPM":{},"AEPORT_WT":{},"AEPORT_OP":{},"AEPORT_RH":{},"AEPORT_BT":{},"AEPORT_OVSSD":{},"AEPORT_HWTSD":{},"AEPORT_LOPSD":{},"AESTBD_RPM":{},"AESTBD_WT":{},"AESTBD_OP":{},"AESTBD_RH":{},"AESTBD_BT":{},"AESTBD_OVSSD":{},"AESTBD_HWTSD":{},"AESTBD_LOPSD":{},"GBPORT_LOP":{},"GBSTBD_LOP":{},"TSPORT_RPM":{},"TSPORT_MBV":{},"TSPORT_TEMP":{},"TSSTBD_RPM":{},"TSSTBD_MBV":{},"TSSTBD_TEMP":{},"SG_IA":{},"SG_IB":{},"SG_IC":{}}},"eng":{"TEGUH":{"ME":"MITSUBISHI S12R-MPTK","AE":"PERKINS 6TG2AM","GB PORT":"TWINDISC MG5506","GB STBD":"TWINDISC MG5506"},"TULUS":{"ME":"MITSUBISHI S12R-MPTK","AE":"PERKINS 6TG2AM","GB PORT":"TWINDISC MG5506","GB STBD":"TWINDISC MG5506"},"FOTB 03":{"AE":"CUMMINS 6CT8.3-GM115","ECP":"WEICHAI WP6C165-18"},"HBI02":{"ME":"CUMMINS KTA38-M2","AE":"CUMMINS 6BT5.9-GM83"},"MBP3211":{"ME":"CUMMINS KTA50-M2","AE":"CUMMINS QSB7-DM"}}};
 const TH_F=[['lowEnd','Low End'],['lowShut','Low Shutdown'],['lowWarn','Low Warn'],['lowStart','Low Start'],['normal','Normal Operating'],['highStart','High Start'],['highWarn','High Warn'],['highShut','High Shutdown'],['highEnd','High End']];
-const RUN_DEF={ME:null,AE:850,ECP:500,TS:50};
+const RUN_DEF={ME:null,AE:1440,ECP:500,TS:50}; /* ME: Normal Operating (Excel) · AE: Low Shutdown (Excel) · ECP/TS: belum ada di Excel (asumsi) */
 const isRow=k=>!(PARAMS[k]&&PARAMS[k].vib);
 const kinfo=k=>{const m=PARAMS[k];if(m)return{eq:m.eq,pos:m.pos,code:m.code,desc:m.desc,u:m.u};
   const x=k.match(/^(ME|AE|ECP|GB|TS)(PORT|STBD)_(.+)$/);const D={BT:['Battery Voltage','V'],OVSSD:['Over Speed Shutdown flag','bit'],HWTSD:['High Water Temp Shutdown flag','bit'],LOPSD:['Low Oil Pressure Shutdown flag','bit']};
@@ -341,7 +341,7 @@ const TH0={},TPL={};
       if(!t){const i=kinfo(k);let alt=k;
         if(i.eq==='ECP'&&!/^(RPM|TEMP|MBV)$/.test(i.code))alt='AE'+i.pos+'_'+i.code;else if(i.eq==='ECP'&&/^(TEMP|MBV)$/.test(i.code))alt='TS'+i.pos+'_'+i.code;
         if(ref[alt]&&Object.keys(ref[alt]).length&&!(i.eq==='ECP'&&i.code==='RPM')){t=rnd(clone(ref[alt]));tpl.add(k)}else t={}}
-      const i=kinfo(k);if(i.code==='RPM'){t.run=i.eq==='ME'?(t.normal!=null?t.normal:650):RUN_DEF[i.eq]!=null?RUN_DEF[i.eq]:null;if(t.run==null)delete t.run}
+      const i=kinfo(k);if(i.code==='RPM'){t.run=i.eq==='ME'?(t.normal!=null?t.normal:650):i.eq==='AE'&&t.lowShut!=null?t.lowShut:RUN_DEF[i.eq]!=null?RUN_DEF[i.eq]:null;if(t.run==null)delete t.run}
       d[k]=t});
     TH0[v]=d;TPL[v]=tpl})})();
 let TH=clone(TH0);const TH_KEY='td_thr_v1';
@@ -682,104 +682,108 @@ function openExport(){
   m.querySelectorAll('input[name=xf]').forEach(r=>r.onchange=e=>{EXP.fmt=e.target.value;upd()});
   $('#xst').onchange=e=>EXP.withStats=e.target.checked;$('#xgo').onclick=doExport}
 
-/* ───────────── VHI (Vessel Health Index) — rumus dari workbook RW-VHI Tugboat v6 ───────────── */
-const VHI_ROWS=[ // unit, group, parameter, type, anchor, N, L, Sd, weight
-['ME_Port','ME','Engine Speed (rpm)','High',1,720,750,770,.4],['ME_Port','ME','Coolant Temperature (°C)','High',0,75,85,95,.25],['ME_Port','ME','Lube Oil Pressure (bar)','Low',0,4,3,2,.35],
-['ME_Stbd','ME','Engine Speed (rpm)','High',1,720,750,770,.4],['ME_Stbd','ME','Coolant Temperature (°C)','High',0,75,85,95,.25],['ME_Stbd','ME','Lube Oil Pressure (bar)','Low',0,4,3,2,.35],
-['AE_Port','AE','Engine Speed (rpm)','High',1,1800,1900,1950,.4],['AE_Port','AE','Coolant Temperature (°C)','High',0,75,85,95,.25],['AE_Port','AE','Lube Oil Pressure (bar)','Low',0,4,3,2,.35],
-['AE_Stbd','AE','Engine Speed (rpm)','High',1,1800,1900,1950,.4],['AE_Stbd','AE','Coolant Temperature (°C)','High',0,75,85,95,.25],['AE_Stbd','AE','Lube Oil Pressure (bar)','Low',0,4,3,2,.35],
-['GB_Port','GB','Lube Oil Pressure (bar)','Low',0,3.5,2.5,1.5,.5],['GB_Port','GB','Lube Oil Temperature (°C)','High',0,65,80,90,.5],
-['GB_Stbd','GB','Lube Oil Pressure (bar)','Low',0,3.5,2.5,1.5,.5],['GB_Stbd','GB','Lube Oil Temperature (°C)','High',0,65,80,90,.5],
-['TS_Port','TS','Speed (rpm)','Binary',1,null,null,null,.5],['TS_Port','TS','Stern Tube Temperature (°C)','High',0,60,75,85,.5],
-['TS_Stbd','TS','Speed (rpm)','Binary',1,null,null,null,.5],['TS_Stbd','TS','Stern Tube Temperature (°C)','High',0,60,75,85,.5],
-['SG','SG','Electromotor Current (A)','High',1,15,20,25,1]];
-const VHI_W={ME:.34,AE:.17,GB:.21,TS:.13,SG:.15}, BETA=.7, BLEND=.7, GAMMA=.7;
-const VHI_SCN={A:{n:'A · Need Attention',X:[0,78,3.8, 705,80,3.7, 1800,80,3.9, 0,79,3.8, 3.2,68, 3,85, 120,65, 118,78, 14]},
-               B:{n:'B · Breakdown',X:[771,70,3.8, 705,80,3.7, 1800,80,3.9, 1795,79,3.8, 3.2,68, 3,70, 0,65, 118,66, 14]}};
-const VHI={scn:'A',X:[...VHI_SCN.A.X]};
-const hiS=(x,N,L,Sd)=>x<=N?100:x<=L?100-20*(x-N)/(L-N):x<=Sd?80-20*(x-L)/(Sd-L):Math.max(0,60-60*(x-Sd)/Sd);
-const loS=(x,N,L,Sd)=>x>=N?100:x>=L?100-20*(N-x)/(N-L):x>=Sd?80-20*(L-x)/(L-Sd):Math.max(0,60-60*(Sd-x)/Sd);
-function vhiCalc(X){
-  const rows=VHI_ROWS.map(([u,g,name,type,anc,N,L,Sd,w],i)=>{const x=+X[i]||0;let k,z;
-    if(type==='Binary'){k=x>0?100:0;z=x>0?'Good':'Critical'}
-    else if(type==='High'){if(anc&&x===0){k=g==='AE'?65:0;z='Critical'}else{k=hiS(x,N,L,Sd);z=x<=L?'Good':x<=Sd?'Need Attention':'Critical'}}
-    else{k=loS(x,N,L,Sd);z=x>=L?'Good':x>=Sd?'Need Attention':'Critical'}
-    return{u,g,name,type,N,L,Sd,w,x,k,z}});
-  const rpm=u=>rows.find(r=>r.u===u).x, bad=r=>r.z!=='Good';
-  const units=[...new Set(rows.map(r=>r.u))].map(u=>{const rs=rows.filter(r=>r.u===u),g=rs[0].g,wm=rs.reduce((a,r)=>a+r.k*r.w,0)/rs.reduce((a,r)=>a+r.w,0),mn=Math.min(...rs.map(r=>r.k)),es=BETA*wm+(1-BETA)*mn;
-    const na=(g==='TS'?[rs[1]]:rs).some(bad);let c;
-    if(g==='ME')c=rs[0].x===0?'Breakdown':na?'Need Attention':'Good';
-    else if(g==='AE')c=rs[0].x===0?'Need Attention':na?'Need Attention':'Good';
-    else if(g==='TS')c=(rs[0].x===0&&rpm(u==='TS_Port'?'ME_Port':'ME_Stbd')!==0)?'Breakdown':na?'Need Attention':'Good';
-    else if(g==='SG')c=rs[0].x===0?'Breakdown':na?'Need Attention':'Good';
-    else c=na?'Need Attention':'Good';
-    return{u,g,wm,mn,es,anchor:rs[0].x,c}});
-  const groups=['ME','AE','GB','TS','SG'].map(g=>{const us=units.filter(u=>u.g===g),avg=us.reduce((a,u)=>a+u.es,0)/us.length,mn=Math.min(...us.map(u=>u.es)),
-    gs=g==='SG'?us[0].es:BLEND*avg+(1-BLEND)*mn;let c;
-    if(g==='AE')c=(rpm('AE_Port')===0&&rpm('AE_Stbd')===0)?'Breakdown':us.some(u=>u.c==='Need Attention')?'Need Attention':'Good';
-    else c=us.some(u=>u.c==='Breakdown')?'Breakdown':us.some(u=>u.c==='Need Attention')?'Need Attention':'Good';
-    return{g,avg,mn,gs,c,w:VHI_W[g]}});
-  const ws=groups.reduce((a,g)=>a+g.w*g.gs,0),mnG=Math.min(...groups.map(g=>g.gs)),R=GAMMA*ws+(1-GAMMA)*mnG;
-  const vc=groups.some(g=>g.c==='Breakdown')?'Breakdown':groups.some(g=>g.c==='Need Attention')?'Need Attention':'Good';
-  const fin=vc==='Breakdown'?59*R/100:vc==='Need Attention'?60+19*R/100:80+20*R/100;
-  return{rows,units,groups,ws,mnG,R,vc,fin}}
+/* ───────────── VHS / VHI — rumus Excel G5 Vessel Health Score (VHS rev2) + keputusan meeting 23 Des ───────────── */
+const VHI_UNITS={
+ TB:[['ME_P','ME','ME PORT',.18],['ME_S','ME','ME STBD',.18],['GB_P','GB','Gearbox PORT',.11],['GB_S','GB','Gearbox STBD',.11],['TS_P','TS','Tailshaft PORT',.07],['TS_S','TS','Tailshaft STBD',.07],['AE_P','AE','AE PORT',.09],['AE_S','AE','AE STBD',.09],['SG','SG','Steering Gear',.10]],
+ FOTB:[['AE_P','AE','AE PORT',.16],['AE_S','AE','AE STBD',.16],['ECP_P','ECP','Engine Cargo Pump PORT',.20],['ECP_S','ECP','Engine Cargo Pump STBD',.20],['CP_P','CP','Cargo Pump PORT',.14],['CP_S','CP','Cargo Pump STBD',.14]]};
+const VHI_SGX=[['SG1','SG','Steering Gear 1',.05],['SG2','SG','Steering Gear 2',.05]]; /* kapal 2 motor SG: bobot dibagi dua = ASUMSI, menunggu konfirmasi */
+const VHI_PEN={NA:[0,.10,.55,1,1,1],BD:[0,.05,.20,.60,.80,1]}; /* Good@100, Good@80, NA@79, NA@60, BD@59, BD@0 */
+const VHI_PRE={
+ TB:{good:{n:'Semua Good (MBP 2805)',v:{ME_P:90,ME_S:80,GB_P:90,GB_S:90,TS_P:90,TS_S:90,AE_P:90,AE_S:90,SG:90,SG1:90,SG2:90}},
+     na:{n:'Need Attention · 1 AE Breakdown (Pandai)',v:{ME_P:85,ME_S:80,GB_P:85,GB_S:80,TS_P:80,TS_S:80,AE_P:50,AE_S:80,SG:80,SG1:80,SG2:80}},
+     bd:{n:'Breakdown · ME STBD mati',v:{ME_P:99,ME_S:0,GB_P:99,GB_S:99,TS_P:99,TS_S:99,AE_P:99,AE_S:99,SG:99,SG1:99,SG2:99}}},
+ FOTB:{good:{n:'Semua Good (FOTB 03)',v:{AE_P:85,AE_S:85,ECP_P:85,ECP_S:85,CP_P:85,CP_S:85}},
+     na:{n:'Need Attention · Cargo Pump PORT 60 (FOTB 02)',v:{AE_P:85,AE_S:85,ECP_P:80,ECP_S:80,CP_P:60,CP_S:80}},
+     bd:{n:'Breakdown · ECP PORT 40',v:{AE_P:85,AE_S:85,ECP_P:40,ECP_S:85,CP_P:85,CP_S:85}}}};
+const VHI={t:'TB',sg:1,st:'ok',trip:2,scn:'good',sc:{TB:{...VHI_PRE.TB.good.v},FOTB:{...VHI_PRE.FOTB.good.v}}};
+const vhiUnits=(t=VHI.t,sg=VHI.sg)=>t==='TB'&&sg===2?[...VHI_UNITS.TB.filter(u=>u[0]!=='SG'),...VHI_SGX]:VHI_UNITS[t];
+const catOf=s=>s>=80?'Good':s>=60?'Need Attention':'Breakdown';
+function penalty(s,row){const p=VHI_PEN[row];return s>=80?p[0]+(p[1]-p[0])*(100-s)/20:s>=60?p[2]+(p[3]-p[2])*(79-s)/19:p[4]+(p[5]-p[4])*(59-s)/59}
+function vhiCalc(t=VHI.t,sg=VHI.sg){
+  const sc=VHI.sc[t],all=vhiUnits(t,sg).map(([id,g,name,w])=>{const raw=sc[id],has=raw!==null&&raw!==undefined&&raw!=='';let s=has?+raw:null,cap=false;
+    if(has&&g==='TS'&&s<60){s=60;cap=true} /* TS: maksimal Need Attention (belum konek safety device) */
+    return{id,g,name,w,raw:has?+raw:null,s,cap,has,c:has?catOf(s):null}});
+  const U=all.filter(u=>u.has);if(!U.length)return{all,U,none:true};
+  const sw=U.reduce((a,u)=>a+u.w,0),by=g=>U.filter(u=>u.g===g),bd=u=>u.c==='Breakdown';
+  const aes=by('AE'),sgs=by('SG');
+  const isBD=t==='TB'?(by('ME').some(bd)||by('GB').some(bd)||(sgs.length>0&&sgs.every(bd))||(aes.length===2&&aes.every(bd)))
+    :(by('ECP').some(bd)||by('CP').some(bd)||(aes.length===2&&aes.every(bd)));
+  const vc=isBD?'Breakdown':U.some(u=>u.c!=='Good')?'Need Attention':'Good';
+  U.forEach(u=>{u.we=u.w/sw;u.d=vc==='Good'?0:penalty(u.s,vc==='Breakdown'?'BD':'NA');u.wd=u.w*u.d});
+  const D=U.reduce((a,u)=>a+u.wd,0)/sw,avg=U.reduce((a,u)=>a+u.w*u.s,0)/sw;
+  const fin=vc==='Breakdown'?Math.min(59,Math.max(0,59-59*D)):vc==='Need Attention'?Math.min(79,Math.max(60,79-19*D)):Math.min(100,Math.max(80,avg));
+  return{all,U,sw,D,avg,vc,fin,none:false}}
 const condCol=c=>c==='Good'?'var(--good)':c==='Need Attention'?'var(--warn)':'var(--bad)';
 const condCls=c=>c==='Good'?'s-good':c==='Need Attention'?'s-warn':'s-bad';
 const f2=v=>(Math.round((Number(v)+1e-9)*100)/100).toFixed(2), pill=c=>`<span class="pill ${condCls(c)}">${c}</span>`;
 const sbar=v=>`<span class="bar"><i style="width:${Math.max(0,Math.min(100,v))}%;background:${v>=80?'var(--good)':v>=60?'var(--warn)':'var(--bad)'}"></i></span>`;
+const vhiShown=c=>VHI.st==='calib'&&VHI.trip<2?null:(c.none?undefined:c.fin);
+const stBadge=()=>VHI.st==='calib'&&VHI.trip<2?`<span class="pill s-warn">UNDER CALIBRATION · trip ${VHI.trip}/2</span>`:VHI.st==='new'?`<span class="pill s-blue">NEW BUILDING</span>`:'';
 
 function healthHTML(){
-  const calc=vhiCalc(VHI.X),tabs=`<div class="tabs" id="htabs">${[['over','Overview'],['vhi','VHI Calculation']].map(([k,l])=>`<button class="${S.htab===k?'on':''}" data-h="${k}">${l}</button>`).join('')}</div>`;
+  const calc=vhiCalc('TB',VHI.sg),tabs=`<div class="tabs" id="htabs">${[['over','Overview'],['vhi','VHS Calculation']].map(([k,l])=>`<button class="${S.htab===k?'on':''}" data-h="${k}">${l}</button>`).join('')}</div>`;
   const head=`<h2>Vessel Health Monitoring</h2><p class="sub">Fleet condition, equipment scoring and performance trend.</p>${tabs}`;
-  if(S.htab==='vhi')return head+vhiHTML(calc);
+  if(S.htab==='vhi')return head+vhiHTML(vhiCalc());
   const k=[['Total vessel in group',191,'units','var(--txt)'],['Good condition',163,'85%','var(--good)'],['Need attention',20,'10%','var(--warn)'],['Breakdown',8,'4%','var(--bad)']];
-  const r=[['Bungur','G1',0,'On Docking'],['MBP 1513','G2',0,'Docking ETC 22 NOV'],['Tahir','G2',0,'Docking Start 25/11/2026 ETC 30/12/2026'],['MBP3211','G1',calc.fin,'Skenario '+(VHI.scn==='custom'?'Custom':VHI_SCN[VHI.scn].n)+' — lihat tab VHI Calculation']].sort((a,b)=>a[2]-b[2]);
+  const cal=VHI.st==='calib'&&VHI.trip<2;
+  const r=[['Bungur','G1',0,'On Docking'],['MBP 1513','G2',0,'Docking ETC 22 NOV'],['Tahir','G2',0,'Docking Start 25/11/2026 ETC 30/12/2026'],['MBP3211','G1',cal?-1:calc.none?-2:calc.fin,cal?`Under calibration (trip ${VHI.trip}/2)`:'Demo dari tab VHS Calculation (Tugboat)']].sort((a,b)=>a[2]-b[2]);
   return head+`<div class="grid g4" style="margin-bottom:14px">${k.map(([l,v,s,c])=>`<div class="card"><div class="sect">${l}</div><span class="kpi" style="color:${c}">${v}<small>${s}</small></span></div>`).join('')}</div>
   <div class="card"><div class="sect">All list vessel — worst to good rank (demo data)</div><table><tr><th>#</th><th>Vessel</th><th>Score</th><th>Remarks</th></tr>
-  ${r.map(([n,g,s,rm],i)=>{const c=s>=80?'var(--good)':s>=60?'var(--warn)':'var(--bad)';return`<tr><td class="mono" style="color:var(--muted)">${i+1}</td><td><span class="dot" style="background:${c}"></span><b>${n}</b> <span class="mono" style="color:var(--muted);font-size:.7rem">${g}</span></td><td>${sbar(s)} <span class="mono" style="color:${c}">${fnum(s,0)}</span></td><td style="color:var(--muted)">${rm}</td></tr>`}).join('')}</table></div>`;
+  ${r.map(([n,g,s,rm],i)=>{const c=s>=80?'var(--good)':s>=60?'var(--warn)':'var(--bad)';return`<tr><td class="mono" style="color:var(--muted)">${i+1}</td><td><span class="dot" style="background:${s<0?'var(--muted)':c}"></span><b>${n}</b> <span class="mono" style="color:var(--muted);font-size:.7rem">${g}</span></td><td>${s<0?'<span class="pill s-warn">UNDER CALIBRATION</span>':`${sbar(s)} <span class="mono" style="color:${c}">${fnum(s,0)}</span>`}</td><td style="color:var(--muted)">${rm}</td></tr>`}).join('')}</table></div>`;
 }
 function vhiHTML(c){
-  const col=condCol(c.vc),th=t=>`<th>${t}</th>`,thn=t=>`<th class="n">${t}</th>`;
-  return`<div class="opts"><label class="f fld">Skenario<select id="vscn">${Object.entries(VHI_SCN).map(([k,v])=>`<option value="${k}" ${VHI.scn===k?'selected':''}>${v.n}</option>`).join('')}<option value="custom" ${VHI.scn==='custom'?'selected':''}>Custom (diubah manual)</option></select></label>
-    <button class="btn" id="vreset">Reset ke skenario</button><button class="btn" id="vlive" title="Isi Engine Speed ME Port/Stbd dari bacaan sensor terakhir MBP3211 (demo)">Pakai bacaan sensor terakhir</button></div>
-  <div class="note">Contoh perhitungan dari workbook <b>RW-VHI Tugboat v6</b>. Ubah nilai <b>X (input)</b> pada tabel 1 untuk mensimulasikan kondisi; semua tabel di bawahnya dihitung ulang otomatis.</div>
+  const th=t=>`<th>${t}</th>`,thn=t=>`<th class="n">${t}</th>`,sh=vhiShown(c),cal=VHI.st==='calib'&&VHI.trip<2,col=c.none?'var(--muted)':condCol(c.vc);
+  const pre=VHI_PRE[VHI.t],sc=VHI.sc[VHI.t],tb=VHI.t==='TB';
+  const big=cal?`<span class="kpi" style="font-size:1.35rem;color:var(--warn)">Under calibration</span>`:c.none?`<span class="kpi" style="color:var(--muted)">–</span>`:`<span class="kpi" style="color:${col}">${f2(c.fin)}</span>`;
+  return`<div class="opts">
+    <label class="f fld">Tipe kapal<select id="vtype"><option value="TB" ${tb?'selected':''}>Tugboat (TB)</option><option value="FOTB" ${tb?'':'selected'}>FOTB</option></select></label>
+    <label class="f fld">Skenario<select id="vscn">${Object.entries(pre).map(([k,v])=>`<option value="${k}" ${VHI.scn===k?'selected':''}>${v.n}</option>`).join('')}<option value="custom" ${VHI.scn==='custom'?'selected':''}>Custom (input sendiri)</option></select></label>
+    <label class="f fld">Status kapal<select id="vst"><option value="ok" ${VHI.st==='ok'?'selected':''}>Normal</option><option value="calib" ${VHI.st==='calib'?'selected':''}>Kalibrasi (2 trip)</option><option value="new" ${VHI.st==='new'?'selected':''}>New building</option></select></label>
+    ${VHI.st==='calib'?`<label class="f fld">Trip selesai<select id="vtrip">${[0,1,2].map(n=>`<option ${VHI.trip===n?'selected':''}>${n}</option>`).join('')}</select></label>`:''}
+    ${tb?`<label class="f fld">Motor Steering Gear<select id="vsg"><option value="1" ${VHI.sg===1?'selected':''}>1 motor</option><option value="2" ${VHI.sg===2?'selected':''}>2 motor</option></select></label>`:''}
+    <button class="btn" id="vreset">Reset ke skenario</button></div>
+  <div class="note">Rumus mengikuti Excel <b>G5 Vessel Health Score (VHS rev2)</b>. Isi <b>skor equipment (0–100)</b> per unit — hasil kalkulator ME / AE / GB / TS / SG / ECP / CP. Kosongkan kolom skor jika equipment tidak ada data: equipment itu <b>tidak dihitung dan tidak ditampilkan</b>, bobot sisanya dinormalisasi.</div>
   <div class="grid g4" style="margin-bottom:14px">
-    <div class="card hl"><div class="sect">Final VHI score</div><span class="kpi" style="color:${col}">${f2(c.fin)}</span></div>
-    <div class="card hl"><div class="sect">Final VHI condition</div><div style="margin-top:10px">${pill(c.vc)}</div></div>
-    <div class="card"><div class="sect">Raw vessel score (R)</div><span class="kpi">${f2(c.R)}</span></div>
-    <div class="card"><div class="sect">Weighted sum · Min group</div><span class="kpi" style="font-size:1.5rem">${f2(c.ws)}<small>· ${f2(c.mnG)}</small></span></div></div>
-  <div class="card" style="margin-bottom:18px"><div class="sect">Skala VHI</div><div style="position:relative;height:14px;border-radius:7px;overflow:hidden;display:flex"><i style="width:59%;background:#dc262655"></i><i style="width:20%;background:#d9770655"></i><i style="width:21%;background:#16a34a55"></i></div>
-    <div style="position:relative;height:18px"><span style="position:absolute;left:calc(${Math.min(100,c.fin)}% - 6px);top:0;color:${col}">▲</span></div>
+    <div class="card hl"><div class="sect">Vessel Health Score (VHS)</div>${big}<div style="margin-top:8px">${stBadge()}</div></div>
+    <div class="card hl"><div class="sect">Kondisi kapal</div><div style="margin-top:10px">${cal?'<span class="pill s-warn">UNDER CALIBRATION</span>':c.none?'–':pill(c.vc)}</div></div>
+    <div class="card"><div class="sect">Rata-rata tertimbang</div><span class="kpi">${c.none?'–':f2(c.avg)}</span></div>
+    <div class="card"><div class="sect">Penalti D</div><span class="kpi">${c.none||c.vc==='Good'?'–':f2(c.D)}</span></div></div>
+  <div class="card" style="margin-bottom:18px"><div class="sect">Skala VHS</div><div style="position:relative;height:14px;border-radius:7px;overflow:hidden;display:flex"><i style="width:59%;background:#dc262655"></i><i style="width:20%;background:#d9770655"></i><i style="flex:1;background:#16a34a55"></i></div>
+    <div style="position:relative;height:18px">${sh==null||sh===undefined?'':`<span style="position:absolute;left:calc(${Math.min(100,sh)}% - 6px);top:0;color:${col}">▲</span>`}</div>
     <div class="mono" style="display:flex;font-size:.68rem;color:var(--muted)"><span style="width:59%">0–59 Breakdown</span><span style="width:20%">60–79 Need Attention</span><span>80–100 Good</span></div></div>
-  <div class="sect">1. Parameter scores</div><div class="tbl" style="max-height:none;margin-bottom:18px"><table><tr>${th('Unit')}${th('Group')}${th('Parameter')}${th('Type')}${thn('X (input)')}${thn('N')}${thn('L')}${thn('Sd')}${thn('Weight')}${th('Score (%)')}${th('Zone')}</tr>
-   ${c.rows.map((r,i)=>`<tr><td><b>${r.u}</b></td><td>${r.g}</td><td>${r.name}</td><td class="mono" style="color:var(--muted)">${r.type}</td><td class="n"><input class="xin" type="number" step="any" data-i="${i}" value="${r.x}"></td>
-     <td class="n">${r.N??'-'}</td><td class="n">${r.L??'-'}</td><td class="n">${r.Sd??'-'}</td><td class="n">${f2(r.w)}</td><td>${sbar(r.k)} <span class="mono">${f2(r.k)}</span></td><td>${pill(r.z)}</td></tr>`).join('')}</table></div>
-  <div class="sect">2. Equipment scores <span style="text-transform:none;letter-spacing:0">(β = ${BETA}: skor = β × weighted mean + (1−β) × min)</span></div><div class="tbl" style="max-height:none;margin-bottom:18px"><table><tr>${th('Unit')}${thn('Beta')}${thn('Weighted mean')}${thn('Min score')}${thn('Equipment score (%)')}${thn('Anchor X (raw)')}${th('Equipment condition')}</tr>
-   ${c.units.map(u=>`<tr><td><b>${u.u}</b></td><td class="n">${f2(BETA)}</td><td class="n">${f2(u.wm)}</td><td class="n">${f2(u.mn)}</td><td class="n"><b>${f2(u.es)}</b></td><td class="n">${u.anchor}</td><td>${pill(u.c)}</td></tr>`).join('')}</table></div>
-  <div class="sect">3. Group scores <span style="text-transform:none;letter-spacing:0">(blend = ${BLEND}: skor = blend × rata-rata unit + (1−blend) × min unit)</span></div><div class="tbl" style="max-height:none;margin-bottom:18px"><table><tr>${th('Group')}${thn('Blend')}${thn('Avg of units')}${thn('Min of units')}${thn('Group score (%)')}${th('Group condition')}</tr>
-   ${c.groups.map(g=>`<tr><td><b>${g.g}</b></td><td class="n">${g.g==='SG'?'–':f2(BLEND)}</td><td class="n">${f2(g.avg)}</td><td class="n">${f2(g.mn)}</td><td class="n"><b>${f2(g.gs)}</b></td><td>${pill(g.c)}</td></tr>`).join('')}</table></div>
-  <div class="sect">4. Vessel-level synchronization</div><div class="tbl" style="max-height:none;margin-bottom:10px"><table><tr>${th('Group')}${thn('Weight Wk')}${thn('Group score (%)')}${thn('Wk × score')}${th('Group condition')}</tr>
-   ${c.groups.map(g=>`<tr><td><b>${g.g}</b></td><td class="n">${f2(g.w)}</td><td class="n">${f2(g.gs)}</td><td class="n">${f2(g.w*g.gs)}</td><td>${pill(g.c)}</td></tr>`).join('')}
-   <tr><td colspan="3" style="color:var(--muted)">Weighted sum</td><td class="n"><b>${f2(c.ws)}</b></td><td></td></tr>
-   <tr><td colspan="3" style="color:var(--muted)">Min group score</td><td class="n">${f2(c.mnG)}</td><td></td></tr>
-   <tr><td colspan="3" style="color:var(--muted)">Raw vessel score R = γ × weighted sum + (1−γ) × min (γ = ${GAMMA})</td><td class="n">${f2(c.R)}</td><td></td></tr>
-   <tr><td colspan="3" style="color:var(--muted)">Vessel condition (rule-based)</td><td></td><td>${pill(c.vc)}</td></tr>
-   <tr><td colspan="3"><b>FINAL VHI SCORE</b> <span style="color:var(--muted);font-size:.8rem">(Breakdown: 59×R/100 · Need Attention: 60+19×R/100 · Good: 80+20×R/100)</span></td><td class="n" style="color:${col};font-size:1.1rem"><b>${f2(c.fin)}</b></td><td>${pill(c.vc)}</td></tr></table></div>
-  <details class="card" style="margin-top:14px"><summary style="cursor:pointer;font-weight:700">Aturan Breakdown / override</summary><ul style="color:var(--muted);line-height:1.7;margin:10px 0 0">
-   <li><b>ME:</b> Engine Speed = 0 → Breakdown; selain itu dinilai overspeed (high-bad).</li>
-   <li><b>AE:</b> Engine Speed = 0 pada satu unit → Need Attention; pada <i>kedua</i> unit → Breakdown (kehilangan listrik kapal).</li>
-   <li><b>GB:</b> tanpa anchor; maksimal Need Attention.</li>
-   <li><b>Tail Shaft:</b> Speed = 0 saat ME sisi yang sama berjalan → Breakdown (poros lepas/macet). Jika ME juga mati, tidak dianggap kerusakan.</li>
-   <li><b>Steering Gear:</b> Electromotor Current = 0 → Breakdown (hilang kemudi). Batas 15/20/25 A adalah placeholder, ganti dengan data motor.</li>
-   <li><b>Zona:</b> Good (≤ Limit) · Need Attention (Limit–Shutdown) · Critical (> Shutdown). Skor parameter turun kontinu, hanya label zona yang 3 tingkat.</li></ul></details>`;
+  <div class="sect">1. Equipment — skor, bobot dan penalti</div><div class="tbl" style="max-height:none;margin-bottom:18px"><table><tr>${th('Equipment')}${thn('Bobot W')}${thn('Skor equipment (input)')}${th('Kondisi')}${thn('Bobot efektif')}${thn('Penalti d')}${thn('W × skor')}${thn('W × d')}</tr>
+   ${c.all.map(u=>{const x=c.U.find(z=>z.id===u.id);return`<tr style="${u.has?'':'opacity:.55'}"><td><b>${u.name}</b></td><td class="n">${f2(u.w)}</td>
+     <td class="n"><input class="xin" type="number" min="0" max="100" step="any" data-u="${u.id}" value="${u.raw??''}" placeholder="no data">${u.cap?` <span class="pill s-warn" title="Tailshaft dibatasi maksimal Need Attention">dibatasi 60</span>`:''}</td>
+     <td>${u.has?pill(u.c):'<span style="color:var(--muted)">tidak dihitung</span>'}</td><td class="n">${x?f2(x.we):'–'}</td><td class="n">${x?f2(x.d):'–'}</td><td class="n">${x?f2(x.w*x.s):'–'}</td><td class="n">${x?f2(x.wd):'–'}</td></tr>`}).join('')}
+   ${c.none?'':`<tr><td colspan="6" style="color:var(--muted)">Σ bobot aktif ${f2(c.sw)} · Rata-rata tertimbang = Σ(W × skor) ÷ ΣW</td><td class="n"><b>${f2(c.avg)}</b></td><td class="n"><b>${f2(c.D*c.sw)}</b></td></tr>
+   <tr><td colspan="6"><b>VHS</b> <span style="color:var(--muted);font-size:.8rem">(Good: rata-rata tertimbang 80–100 · Need Attention: 79 − 19 × D · Breakdown: 59 − 59 × D, D = Σ(W × d) ÷ ΣW)</span></td><td class="n" style="color:${col};font-size:1.1rem"><b>${cal?'–':f2(c.fin)}</b></td><td>${pill(c.vc)}</td></tr>`}</table></div>
+  <div class="sect">2. Tabel penalti d <span style="text-transform:none;letter-spacing:0">(interpolasi linear antar titik skor)</span></div><div class="tbl" style="max-height:none;margin-bottom:18px"><table><tr>${th('Kategori kapal')}${['Good @100','Good @80','NA @79','NA @60','BD @59','BD @0'].map(thn).join('')}</tr>
+   ${[['Need Attention','NA'],['Breakdown','BD']].map(([n,k])=>`<tr><td><b>${n}</b></td>${VHI_PEN[k].map(v=>`<td class="n">${f2(v)}</td>`).join('')}</tr>`).join('')}</table></div>
+  <details class="card"><summary style="cursor:pointer;font-weight:700">Aturan kondisi kapal &amp; keputusan meeting</summary><ul style="color:var(--muted);line-height:1.7;margin:10px 0 0">
+   ${tb?`<li><b>Breakdown:</b> ME PORT/STBD, Gearbox PORT/STBD atau Steering Gear breakdown (kapal 2 motor SG: <i>semua</i> motor), atau <i>kedua</i> AE breakdown.</li>
+   <li><b>Need Attention:</b> ada equipment Need Attention, atau satu AE breakdown, atau suhu TS melewati High Warn.</li>`:`<li><b>Breakdown:</b> ECP atau Cargo Pump PORT/STBD breakdown, atau <i>kedua</i> AE breakdown.</li><li><b>Need Attention:</b> ada equipment Need Attention, atau satu AE breakdown.</li>`}
+   <li><b>Tailshaft:</b> tidak pernah Breakdown. Batas Breakdown hanya disimpan sebagai data; perhitungan maksimal Need Attention (belum terhubung ke safety device).</li>
+   <li><b>Timer AE:</b> “1 AE tidak bisa dipakai &gt; N jam” → Need Attention. Nilai N adalah variabel backend (akan diatur di Admin).</li>
+   <li><b>Equipment tanpa data</b> (sensor mati / kapal tanpa SG): tidak dihitung ke VHS dan tidak ditampilkan.</li>
+   <li><b>Hull &amp; structural:</b> hanya untuk barge. VHS TB dan FOTB murni machinery condition.</li>
+   <li><b>Kalibrasi:</b> 1 trip = First Arrival (FA) di POL sampai FA berikutnya di POD (by system, mungkin dari status with / empty cargo). Sebelum 2 trip selesai tampil <b>Under calibration</b>. Bila tidak ada pergerakan 3 hari setelah trip A (with cargo) dan B (empty cargo), data trip A menjadi main snapshot.</li>
+   <li><b>New building:</b> pelayaran dari dockyard ke BJM/Palembang langsung dihitung dengan status New building.</li>
+   <li><b>Snapshot saat last category Need Attention:</b> RPM lebih tinggi → ambil; RPM sama → ambil (membaik atau memburuk); RPM lebih rendah → ambil hanya bila parameter membaik.</li>
+   <li><b>Overspeed:</b> skor RPM terkunci 60% tanpa batas waktu sampai PIC reset di L3 (tab utama Vessel Monitoring, card kapal).</li>
+   <li><b>Bobot parameter dalam equipment</b> (final per tipe kapal): ME — RPM 5%, WT 35%, OP 35%, RH 20%, BT 5%; AE — RPM 35%, WT 25%, OP 25%, RH 10%, BT 5%. β = 0,7 untuk semua. Batas per kapal &amp; mesin diatur di Admin · Thresholds.</li>
+   ${tb&&VHI.sg===2?'<li><b>SG 2 motor:</b> bobot 0,05 + 0,05 adalah asumsi sementara (total SG tetap 0,10) — menunggu konfirmasi.</li>':''}</ul></details>`;
 }
 function wireHealth(){
   const t=$('#htabs');if(t)t.onclick=e=>{const h=e.target.dataset.h;if(h){S.htab=h;render()}};
   const sc=$('#vscn');if(!sc)return;
-  sc.onchange=e=>{VHI.scn=e.target.value;if(VHI.scn!=='custom')VHI.X=[...VHI_SCN[VHI.scn].X];render()};
-  $('#vreset').onclick=()=>{if(VHI.scn==='custom')VHI.scn='A';VHI.X=[...VHI_SCN[VHI.scn].X];render()};
-  $('#vlive').onclick=()=>{const d=DATA.MBP3211;VHI.X[0]=Math.round(d.MEPORT_RPM.at(-1));VHI.X[3]=Math.round(d.MESTBD_RPM.at(-1));VHI.scn='custom';render()};
-  document.querySelectorAll('.xin').forEach(i=>i.onchange=e=>{const v=parseFloat(e.target.value);VHI.X[+e.target.dataset.i]=isNaN(v)?0:v;VHI.scn='custom';render()});
+  const apply=()=>{if(VHI.scn!=='custom'){const p=VHI_PRE[VHI.t][VHI.scn];if(p)VHI.sc[VHI.t]={...p.v}}};
+  $('#vtype').onchange=e=>{VHI.t=e.target.value;VHI.scn='good';apply();render()};
+  sc.onchange=e=>{VHI.scn=e.target.value;apply();render()};
+  $('#vst').onchange=e=>{VHI.st=e.target.value;if(VHI.st==='calib'&&VHI.trip>=2)VHI.trip=1;render()};
+  const tr=$('#vtrip');if(tr)tr.onchange=e=>{VHI.trip=+e.target.value;render()};
+  const sg=$('#vsg');if(sg)sg.onchange=e=>{VHI.sg=+e.target.value;render()};
+  $('#vreset').onclick=()=>{if(VHI.scn==='custom')VHI.scn='good';apply();render()};
+  document.querySelectorAll('.xin[data-u]').forEach(i=>i.onchange=e=>{const v=e.target.value.trim();VHI.sc[VHI.t][e.target.dataset.u]=v===''?null:Math.max(0,Math.min(100,parseFloat(v)||0));VHI.scn='custom';render()});
 }
 
 
